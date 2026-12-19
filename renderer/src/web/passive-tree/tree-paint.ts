@@ -32,6 +32,7 @@ const LOOK: Readonly<Record<NodeState, StateLook>> = {
   removed: { line: '#ec6a5a', glow: '', node: ['#1a0d0b', '#1a0d0b', '#1a0d0b'], dash: [6, 5] },
 };
 const START_COLOR = '#e8b04a';
+export const CHANGED_COLOR = '#e6ce6c';
 // Weapon set 1 red and set 2 green, as in the game and in Path of Building (legend in tree-overlay.component.scss).
 const SET_LOOK = {
   1: { line: '#e5484d', node: ['#ffe3e3', '#ef5d5d', '#9a1f24'] },
@@ -124,6 +125,13 @@ function paintNodes(ctx: CanvasRenderingContext2D, scene: Scene, k: number, lett
     ctx.strokeStyle = n.state === 'removed' ? look.line : OUTLINE;
     ctx.lineWidth = (n.state === 'removed' ? 1.8 : 1.2) / k;
     ctx.stroke();
+    if (n.changed) {
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, r + 2.5 / k, 0, Math.PI * 2);
+      ctx.strokeStyle = CHANGED_COLOR;
+      ctx.lineWidth = 1.5 / k;
+      ctx.stroke();
+    }
   }
   // Badges after every node so a neighbour never covers one.
   if (!letters) return;

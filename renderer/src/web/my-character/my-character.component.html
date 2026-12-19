@@ -87,7 +87,7 @@
                 }
               </div>
             }
-            @if (d.hasTree && (d.missingNotables.length || d.extraNotables.length || d.missingSmall || d.extraSmall)) {
+            @if (d.hasTree && (d.missingNotables.length || d.extraNotables.length || d.missingSmall || d.extraSmall || d.changedNodes.length)) {
               <div class="col">
                 <h3>{{ 'character.diff.tree' | t }}</h3>
                 @if (d.missingNotables.length || d.missingSmall) {
@@ -100,6 +100,14 @@
                   @if (d.missingSmall) {
                     <p class="muted">{{ 'character.diff.small' | t: { n: d.missingSmall } }}</p>
                   }
+                }
+                @if (d.changedNodes.length) {
+                  <h4>{{ 'character.diff.changed' | t }}</h4>
+                  <ul>
+                    @for (n of d.changedNodes; track n.id) {
+                      <li>{{ n.name }}</li>
+                    }
+                  </ul>
                 }
                 @if (d.extraNotables.length || d.extraSmall) {
                   <h4>{{ 'character.diff.treeExtra' | t }}</h4>

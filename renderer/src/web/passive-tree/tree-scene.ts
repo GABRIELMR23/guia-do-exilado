@@ -13,6 +13,7 @@ interface SceneNode {
   kind: NodeKind;
   state: NodeState;
   set: WeaponSet;
+  changed?: boolean;
   // Attribute picked on an attribute point (Path of Building only).
   attr?: Attr;
 }
@@ -26,6 +27,7 @@ interface SceneEdge {
 export interface WeaponSets extends AttrLists {
   set1?: readonly number[];
   set2?: readonly number[];
+  changed?: ReadonlySet<number>;
 }
 
 export interface Scene {
@@ -51,7 +53,7 @@ export function buildScene(tree: GeoTree, diff: TreeDiff, ascendancy: string | n
     if (!n || !visibleIn(n, ascendancy)) continue;
     const p = nodePosition(tree, n);
     const attr = state === 'removed' ? undefined : attrs.get(id);
-    if (p) nodes.push({ id, x: p.x, y: p.y, kind: nodeKind(n), state, set: setOf(id), ...(attr ? { attr } : {}) });
+    if (p) nodes.push({ id, x: p.x, y: p.y, kind: nodeKind(n), state, set: setOf(id), ...(sets.changed?.has(id) ? { changed: true } : {}), ...(attr ? { attr } : {}) });
   }
   const startNode = originNode != null ? tree.nodes[String(originNode)] : undefined;
   const startPos = nodePosition(tree, startNode);

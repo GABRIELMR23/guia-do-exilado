@@ -68,7 +68,7 @@ export class MyCharacterComponent {
   protected readonly diffLoading = computed(() => this.diffData.isLoading());
   protected readonly diffEmpty = computed(() => {
     const d = this.diff();
-    return !!d && !d.missingSkills.length && !d.missingSupports.length && !d.missingNotables.length && !d.extraNotables.length && !d.missingSmall && !d.extraSmall;
+    return !!d && !d.missingSkills.length && !d.missingSupports.length && !d.missingNotables.length && !d.extraNotables.length && !d.missingSmall && !d.extraSmall && !d.changedNodes.length;
   });
 
   protected async save(): Promise<void> {

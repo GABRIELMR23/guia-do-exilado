@@ -2,10 +2,13 @@
 import { paintAttrBadge, type Attr, type AttrLetters } from '../../passive-tree/tree-attr';
 import { LINE_WIDTH, NODE_RADIUS, connector, nodeKind, nodePosition, visibleIn, type GeoNode, type GeoTree, type Point, type Segment } from '../../passive-tree/tree-geometry';
 
+import { CHANGED_COLOR } from '../../passive-tree/tree-paint';
+
 export interface TreeStagePaint {
   tree: GeoTree;
   nodes: ReadonlySet<number>;
   before: ReadonlySet<number>;
+  changed?: ReadonlySet<number>;
   startNode: number | null;
   // Points that only count with weapon set 1 or 2.
   set1?: ReadonlySet<number>;
@@ -240,7 +243,8 @@ export function paintStageTree(canvas: HTMLCanvasElement, width: number, height:
       ctx.fill();
       continue;
     }
-    ctx.arc(at.x, at.y, Math.max(px(kind === 'normal' ? 3 : 4.5), r), 0, Math.PI * 2);
+    const radius = Math.max(px(kind === 'normal' ? 3 : 4.5), r);
+    ctx.arc(at.x, at.y, radius, 0, Math.PI * 2);
     const set = setOf(n.id);
     ctx.fillStyle = set === 1 ? SET1 : set === 2 ? SET2 : p.before.has(n.id) ? KEPT : ADDED;
     ctx.fill();
@@ -249,6 +253,13 @@ export function paintStageTree(canvas: HTMLCanvasElement, width: number, height:
     ctx.strokeStyle = freshSet ? ADDED : 'rgba(0, 0, 0, 0.75)';
     ctx.lineWidth = px(freshSet ? 2 : 1);
     ctx.stroke();
+    if (p.changed?.has(n.id)) {
+      ctx.beginPath();
+      ctx.arc(at.x, at.y, radius + px(2.5), 0, Math.PI * 2);
+      ctx.strokeStyle = CHANGED_COLOR;
+      ctx.lineWidth = px(1.5);
+      ctx.stroke();
+    }
   }
   const letters = p.letters;
   if (letters && p.attrs?.size) {

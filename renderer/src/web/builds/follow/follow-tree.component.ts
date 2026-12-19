@@ -7,7 +7,7 @@ import { IconComponent } from '../../ui/icon.component';
 import { demoTree } from '../../passive-tree/tree-demo';
 import { ATTRS, attrLabels, attrMap } from '../../passive-tree/tree-attr';
 import { DataService } from '../../background/data.service';
-import { ascendancyOf, diffSpecs, stateMap, type NodeState } from '../../passive-tree/tree-diff';
+import { ascendancyOf, changedAllocations, diffSpecs, stateMap, type NodeState } from '../../passive-tree/tree-diff';
 import { ascendancyInNodes, ascendancyStartOf } from '../../passive-tree/tree-scene';
 import { nodeAt, paintStageTree, stagePoints, type TreeFrame, type TreeView } from './follow-tree-paint';
 
@@ -91,6 +91,9 @@ const DEMO_VERSION = 'demo';
       @if (state().kind === 'ready') {
         <span class="legend">
           <i class="dot kept"></i>{{ 'follow.tree.kept' | t }} <i class="dot new"></i>{{ 'follow.tree.new' | t }}
+          @if (changed().size) {
+            <i class="dot changed"></i>{{ 'treeov.changed' | t }}
+          }
           @if (set1().size) {
             <i class="dot set1"></i>{{ 'follow.tree.set1' | t }}
           }
@@ -111,6 +114,9 @@ const DEMO_VERSION = 'demo';
         }
         @if (ti.attr) {
           <span class="attr {{ ti.attr }}">{{ 'follow.tree.tip.attr' | t: { attr: attr().names[ti.attr] } }}</span>
+        }
+        @if (ti.changed) {
+          <span class="state"><i class="dot changed"></i>{{ 'treeov.changed' | t }}</span>
         }
         @if (ti.state || ti.set) {
           <span class="state">
@@ -161,6 +167,7 @@ export class FollowTreeComponent {
 
   private readonly nodes = computed(() => new Set(this.tree().nodes));
   private readonly before = computed(() => new Set(this.prevTree()?.nodes ?? []));
+  protected readonly changed = computed(() => changedAllocations(this.tree(), this.prevTree()));
   protected readonly set1 = computed(() => new Set(this.tree().set1 ?? []));
   protected readonly set2 = computed(() => new Set(this.tree().set2 ?? []));
   private readonly attrs = computed(() => {
@@ -201,7 +208,7 @@ export class FollowTreeComponent {
     if (id == null || !n || (!n.name && !n.stats?.length)) return null;
     const state = this.states().get(id) ?? null;
     const set = state === 'removed' ? 0 : this.set1().has(id) ? 1 : this.set2().has(id) ? 2 : 0;
-    return { name: n.name, stats: n.stats ?? [], state, set, attr: state === 'removed' ? undefined : this.attrs().get(id) };
+    return { name: n.name, stats: n.stats ?? [], state, set, changed: this.changed().has(id), attr: state === 'removed' ? undefined : this.attrs().get(id) };
   });
   protected readonly added = computed(() => {
     const t = this.loaded();
@@ -232,7 +239,7 @@ export class FollowTreeComponent {
       const startNode = asc ? ascendancyStartOf(tree, asc) : (tree.classes.find((c) => c.id === t.classId)?.startNode ?? null);
       const bar = this.bar()?.nativeElement;
       const inset = bar ? bar.offsetTop + bar.offsetHeight + BAR_GAP : 0;
-      const paint = { tree, nodes: this.nodes(), before: this.before(), startNode, set1: this.set1(), set2: this.set2(), attrs: this.attrs(), letters: this.attr().letters, ascendancy: asc };
+      const paint = { tree, nodes: this.nodes(), before: this.before(), changed: this.changed(), startNode, set1: this.set1(), set2: this.set2(), attrs: this.attrs(), letters: this.attr().letters, ascendancy: asc };
       this.frame = paintStageTree(cv, w, box.clientHeight, paint, this.view(), inset);
     });
     // Once drawn its size is known: beside the mouse and inside the window.

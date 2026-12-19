@@ -59,6 +59,10 @@ same(diffMod.diffSpecs(specs[1].nodes, specs[0].nodes), { added: [400, 500], kep
 same(diffMod.diffSpecs(specs[0].nodes, null), { added: [100, 200, 300], kept: [], removed: [] }, 'primeira árvore: tudo novo');
 same(diffMod.diffSpecs(specs[0].nodes, specs[1].nodes), { added: [], kept: [100, 200, 300], removed: [400, 500] }, 'árvore 1 contra a 2');
 same(diffMod.diffSpecs([1, 2, 2, 3], [3, 4]), { added: [1, 2], kept: [3], removed: [4] }, 'repetidos contam uma vez');
+const currentAllocation = { nodes: [100, 200, 300, 400, 500], set1: [300], int: [200, 400] };
+const previousAllocation = { nodes: [100, 200, 300, 400, 600], set2: [300], dex: [200, 600] };
+same([...diffMod.changedAllocations(currentAllocation, previousAllocation)], [200, 300], 'same node with a different attribute or weapon set');
+same([...diffMod.changedAllocations(currentAllocation, null)], [], 'no previous allocation');
 same(diffMod.startIndex(specs), 1, 'começa na árvore ativa');
 same(diffMod.startIndex([{ title: '', active: false, nodes: [] }, { title: '', active: false, nodes: [] }]), 1, 'sem ativa: a última');
 same([diffMod.stepIndex(0, -1, 2), diffMod.stepIndex(0, 1, 2), diffMod.stepIndex(1, 1, 2), diffMod.stepIndex(0, 1, 0)], [0, 1, 1, 0], 'Q/E param nas pontas');

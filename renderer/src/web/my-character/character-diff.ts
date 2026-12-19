@@ -1,6 +1,8 @@
 import type { PobBuildData } from '../background/bridge';
 import type { FollowSourceKind, FollowStage } from '../background/models';
 
+import { changedAllocations } from '../passive-tree/tree-diff';
+
 // Sites whose stages come from their own planner, not from a PoB: gems and tree may be incomplete there.
 const PARTIAL_SOURCES: ReadonlySet<FollowSourceKind> = new Set(['maxroll', 'mobalytics', 'poevault']);
 // Levels behind before the pasted code counts as old.
@@ -26,6 +28,7 @@ export interface CharacterDiff {
   extraNotables: string[];
   missingSmall: number;
   extraSmall: number;
+  changedNodes: { id: number; name: string }[];
 }
 
 interface GemLike {
@@ -109,7 +112,11 @@ export function characterDiff(
   const m = split(missing);
   const e = split(extra);
 
+  const changed = spec && stage?.tree && !isPartialSource(sourceKind)
+    ? [...changedAllocations(stage.tree, spec)]
+    : [];
   return {
+    changedNodes: changed.map((id) => ({ id, name: nodeInfo(id)?.name || String(id) })),
     partial: isPartialSource(sourceKind),
     missingSkills,
     missingSupports,

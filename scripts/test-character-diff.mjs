@@ -54,6 +54,16 @@ same(behind.missingSupports.find((r) => r.skill === firstSkill)?.supports.includ
 same(behind.missingNotables, ['Keystone A', 'Notable B'], 'notáveis e keystones que faltam, em ordem');
 same([behind.missingSmall, behind.extraNotables, behind.extraSmall], [1, ['Elsewhere'], 1], 'pontos pequenos e pontos fora da build');
 
+// The same point can have different choices without becoming a missing or extra point.
+const changedId = stage.tree.nodes[0];
+const wantedAllocation = { ...stage, tree: { ...stage.tree, set2: [changedId] } };
+const actualAllocation = structuredClone(mine);
+const actualSpec = actualAllocation.treeSpecs.find((s) => s.active) ?? actualAllocation.treeSpecs[0];
+actualSpec.set1 = [changedId];
+const diffAlloc = diff.characterDiff(actualAllocation, wantedAllocation, 'pob');
+ok(diffAlloc.changedNodes.some((n) => n.id === changedId), 'different weapon set on a retained node');
+same(diff.characterDiff(actualAllocation, wantedAllocation, 'mobalytics').changedNodes, [], 'partial import field is not treated as a mismatch');
+
 // --- turned-off groups of the build are alternatives ---
 const offStage = structuredClone(stage);
 offStage.groups = [{ label: '', enabled: false, gems: [{ name: 'Not Taken', support: false, level: 1, gameId: '' }] }, ...offStage.groups];

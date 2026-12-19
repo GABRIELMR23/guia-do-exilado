@@ -116,6 +116,10 @@
     margin-left: 6px;
   }
   // Same colours as SET1 and SET2 in follow-tree-paint.ts.
+  &.changed {
+    background: transparent;
+    border: 1px solid #e6ce6c;
+  }
   &.set1 {
     background: #e5484d;
     margin-left: 6px;

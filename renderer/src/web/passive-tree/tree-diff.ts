@@ -1,4 +1,32 @@
-// green = new in this tree, white = kept, red = only in the tree before; the first tree is all new.
+// The first tree is all new.
+import { attrMap, type AttrLists } from './tree-attr';
+
+export interface TreeAllocation extends AttrLists {
+  nodes: readonly number[];
+  set1?: readonly number[];
+  set2?: readonly number[];
+}
+
+// Compare retained points separately so changing an attribute or weapon set does not inflate the number of new points.
+export function changedAllocations(current: TreeAllocation, previous: TreeAllocation | null): Set<number> {
+  if (!previous) return new Set();
+  const prevNodes = new Set(previous.nodes);
+  const curAttr = attrMap(current);
+  const prevAttr = attrMap(previous);
+  const curSet1 = new Set(current.set1);
+  const curSet2 = new Set(current.set2);
+  const prevSet1 = new Set(previous.set1);
+  const prevSet2 = new Set(previous.set2);
+  return new Set(current.nodes.filter((id) => {
+    if (!prevNodes.has(id)) return false;
+    // An omitted attribute is unknown in some import formats.
+    const attr = curAttr.get(id);
+    const oldAttr = prevAttr.get(id);
+    return (attr != null && oldAttr != null && attr !== oldAttr)
+      || curSet1.has(id) !== prevSet1.has(id)
+      || curSet2.has(id) !== prevSet2.has(id);
+  }));
+}
 
 export type NodeState = 'added' | 'kept' | 'removed';
 
