@@ -1033,12 +1033,12 @@
           "target": "g5_5",
           "optionals": [
             {
-              "text": "Restoring the Supply: destrua os Roach Nests na roda d'água e entregue a Elwynian",
+              "text": "Restoring the Supply: destrua os Roach Nests na roda d'água. Fale com Elwynian e use o Mysterious Vial",
               "reward": {
                 "quest": "Restoring the Supply",
                 "items": "+5% increased maximum Life"
               },
-              "en": "Restoring the Supply: destroy the Roach Nests on the waterwheel and turn in to Elwynian",
+              "en": "Restoring the Supply: destroy the Roach Nests on the waterwheel. Talk to Elwynian and use the Mysterious Vial",
               "style": "rush"
             }
           ]
@@ -1254,14 +1254,14 @@
           "target": "g_endgame_town",
           "notes": [
             "Luta em três formas com alto dano físico e elemental (Fogo, Gelo e Raio).",
-            "Depois da luta, fale com Doryani e use o Book of Specialisation antes de sair.",
+            "Em Ziggurat Refuge, fale com Doryani e use o Book of Specialisation para ganhar mais 2 pontos de conjunto de armas.",
             "Fim da campanha: em Ziggurat Refuge começam os mapas."
           ],
           "rewards": [
             {
               "quest": "The Edge of Oblivion",
               "items": "2 Weapon Set Passive Skill Points",
-              "from": "The Beast"
+              "from": "Doryani (Ziggurat Refuge)"
             }
           ]
         }
