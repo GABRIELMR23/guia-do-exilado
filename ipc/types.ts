@@ -377,6 +377,11 @@ export interface PobTraderMetaData {
   slots: PobTraderSlotInfo[];
   power_stats: PobTraderPowerStat[];
   default_weights: PobTraderStatWeight[];
+  gap_stats?: Partial<Record<
+    'fire' | 'cold' | 'lightning' | 'chaos' | 'fire_cap' | 'cold_cap' | 'lightning_cap' | 'chaos_cap'
+    | 'life' | 'energy_shield' | 'hit_chance' | 'spirit_free' | 'req_str' | 'req_dex' | 'req_int',
+    number
+  >>;
   build_meta: {
     name: string;
     class_name: string;
@@ -462,6 +467,7 @@ export interface PobTraderResultItem {
   ehp_pct: number;
   stat_details: { label: string; stat: string; percent_change: number; weight_mult: number }[];
   compare_lines: PobTraderCompareLine[];
+  warnings?: { code: 'level' | 'attribute' | 'resistance' | 'spirit'; metric: string }[];
   card: PobTraderItemCard;
   item_raw: string;
   exact_search_url: string;
@@ -505,6 +511,9 @@ export interface PobTraderModConstraint {
 }
 
 export interface PobTraderSearchOpts {
+  // 1-6 = campaign acts, 7 = endgame, omitted = the PoB file's current configuration.
+  act?: number;
+  lockRequirements?: boolean;
   buildPath?: string;
   pobPath?: string;
   context?: PobContext;
@@ -691,11 +700,11 @@ export interface ExiladoLootfilterApi {
 }
 
 export interface ExiladoPobTraderApi {
-  getMeta(opts?: { buildPath?: string; pobPath?: string; context?: PobContext; itemSet?: string; treeSet?: string; loadout?: string }): Promise<PobReply<PobTraderMetaData>>;
+  getMeta(opts?: { buildPath?: string; pobPath?: string; context?: PobContext; itemSet?: string; treeSet?: string; loadout?: string; act?: number }): Promise<PobReply<PobTraderMetaData>>;
   detectSlot(opts: { buildPath?: string; pobPath?: string; context?: PobContext; itemSet?: string; treeSet?: string; loadout?: string; itemRaw: string }): Promise<PobReply<PobTraderDetectSlotData>>;
   listSlotMods(opts: { buildPath?: string; pobPath?: string; slotName: string; nodeId?: number | null; jewelType?: 'Base' | 'Radius'; baselineItemRaw?: string }): Promise<PobReply<{ mods: PobTraderSlotMod[]; item_category?: string }>>;
   searchUpgrades(opts: PobTraderSearchOpts): Promise<PobReply<PobTraderSearchResult> & { retry?: number }>;
-  evaluateUrl(opts: { url: string; league?: string; fetchPages?: number; buildPath?: string; pobPath?: string; context?: PobContext; itemSet?: string; treeSet?: string; loadout?: string; slotName: string; nodeId?: number | null; statWeights?: PobTraderStatWeight[]; augmentBehaviour?: 'Copy Current' | 'Keep' | 'Remove'; anointBehaviour?: 'Copy Current' | 'Keep' | 'Remove'; baselineItemRaw?: string }): Promise<PobReply<PobTraderSearchResult> & { retry?: number }>;
+  evaluateUrl(opts: { url: string; league?: string; act?: number; fetchPages?: number; buildPath?: string; pobPath?: string; context?: PobContext; itemSet?: string; treeSet?: string; loadout?: string; slotName: string; nodeId?: number | null; statWeights?: PobTraderStatWeight[]; augmentBehaviour?: 'Copy Current' | 'Keep' | 'Remove'; anointBehaviour?: 'Copy Current' | 'Keep' | 'Remove'; baselineItemRaw?: string }): Promise<PobReply<PobTraderSearchResult> & { retry?: number }>;
   onProgress(cb: (p: PobTraderProgress) => void): Unsub;
   openFromItem(text: string): void;
   onOpenFromItem(cb: (payload: { raw: string; at: number }) => void): Unsub;

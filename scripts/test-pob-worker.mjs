@@ -55,5 +55,18 @@ await test('a host that really crashes still fails its request', async () => {
   stopIdle(w);
 });
 
+await test('the Upgrader forwards the chosen act, search limits and candidate context', async () => {
+  const worker = new PobWorker(os.tmpdir());
+  worker.request = (method, params) => ({ method, params });
+  assert.equal(worker.traderGetMeta({ act: 3 }).params.act, 3);
+  const { method, params } = worker.traderGenerateQuery({ act: 6, maxLevel: 42, lockRequirements: true });
+  assert.equal(method, 'trader_generate_query');
+  assert.equal(params.act, 6);
+  assert.equal(params.max_level, 42);
+  assert.equal(params.lock_requirements, true);
+  assert.equal(worker.traderEvaluateResults({ act: 7 }).params.act, 7);
+  assert.equal(worker.traderGetMeta().params.act, undefined);
+});
+
 console.log(errors ? `\n${errors} de ${checked} testes falharam.` : `motor do PoB2: ${checked} testes OK`);
 process.exit(errors ? 1 : 0);

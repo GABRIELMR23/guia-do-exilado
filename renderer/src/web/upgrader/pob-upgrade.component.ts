@@ -10,6 +10,7 @@ import {
   type TradeAuthState,
 } from '../background/bridge';
 import { DataService } from '../background/data.service';
+import { ConfigService } from '../background/config.service';
 import { PobService } from '../background/pob.service';
 import { slotLabel } from '../compare/compare-text';
 import { groupPobLines, pobLines } from '../compare/compare-view';
@@ -23,6 +24,9 @@ import { SelectComponent, type SelectOption } from '../ui/select.component';
 // Same limit as PoB2.
 const MAX_CONSTRAINTS = 5;
 const NOTICE_MS = 2200;
+const PRESETS = ['dps', 'survival', 'balanced', 'gaps'] as const;
+type SearchPreset = (typeof PRESETS)[number];
+
 const GROUP_ICON: Record<string, string> = { offense: 'swords', defense: 'shield', cost: 'drop' };
 
 @Component({
@@ -43,6 +47,7 @@ export class PobUpgradeComponent implements OnInit, OnDestroy {
   protected readonly trade = inject(WaystoneTradeService);
   private readonly data = inject(DataService);
   private readonly i18n = inject(I18n);
+  private readonly cfg = inject(ConfigService);
 
   private handlingIncoming = false;
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -78,6 +83,40 @@ export class PobUpgradeComponent implements OnInit, OnDestroy {
   protected readonly addStatKey = signal('');
   protected readonly minWeight = this.store.minWeight;
   protected readonly maxLevel = this.store.maxLevel;
+  protected readonly campaignAct = this.store.campaignAct;
+  protected readonly presets = PRESETS;
+  protected readonly usingCharacter = computed(() => this.pob.characterProfile() != null);
+  protected readonly actOptions = computed<SelectOption[]>(() => [
+    { value: '', label: this.i18n.t('pob.up.act.pob') },
+    ...Array.from({ length: 6 }, (_, i) => ({
+      value: String(i + 1), label: this.i18n.t('pob.up.act.number', { act: i + 1, penalty: i ? -10 * i : 0 }),
+    })),
+    { value: '7', label: this.i18n.t('pob.up.act.endgame') },
+  ]);
+  protected readonly gapRows = computed(() => {
+    const m = this.meta();
+    const g = m?.gap_stats;
+    if (!m || !g) return [];
+    const t = (key: string) => this.i18n.t(key);
+    const fmt = (value: number) => this.fmtNum(value, 1);
+    const rows: { key: string; label: string; value: string; low?: boolean }[] = [];
+    for (const element of ['fire', 'cold', 'lightning', 'chaos'] as const) {
+      const current = g[element];
+      const cap = g[`${element}_cap`];
+      if (current == null || cap == null) continue;
+      rows.push({ key: element, label: t('compare.resShort.' + element), value: `${fmt(current)}% / ${fmt(cap)}%`, low: current < cap });
+    }
+    if (g.life != null) rows.push({ key: 'life', label: t('compare.row.life'), value: fmt(g.life) });
+    if (g.energy_shield != null) rows.push({ key: 'es', label: t('compare.row.energy_shield'), value: fmt(g.energy_shield) });
+    if (g.hit_chance != null) rows.push({ key: 'hit', label: t('pob.up.stat.HitChance'), value: `${fmt(g.hit_chance)}%`, low: g.hit_chance < 100 });
+    if (g.spirit_free != null) rows.push({ key: 'spirit', label: t('compare.row.spirit'), value: fmt(g.spirit_free), low: g.spirit_free < 0 });
+    for (const [stat, label] of [['str', 'Str'], ['dex', 'Dex'], ['int', 'Int']] as const) {
+      const have = m.build_meta[stat];
+      const need = g[`req_${stat}`];
+      rows.push({ key: stat, label: t('pob.up.stat.' + label), value: need == null ? fmt(have) : `${fmt(have)} / ${fmt(need)}`, low: need != null && have < need });
+    }
+    return rows;
+  });
   protected readonly minSockets = this.store.minSockets;
   protected readonly includeCorrupted = this.store.includeCorrupted;
   protected readonly includeMirrored = this.store.includeMirrored;
@@ -228,6 +267,7 @@ export class PobUpgradeComponent implements OnInit, OnDestroy {
       if (key !== this.store.lastMetaKey) {
         this.store.lastMetaKey = key;
         this.result.set(null);
+        this.meta.set(null);
         void this.loadMeta();
       }
     });
@@ -329,7 +369,8 @@ export class PobUpgradeComponent implements OnInit, OnDestroy {
 
   private profileKey(): string {
     const p = this.pob.activeProfile();
-    return p ? `${p.id}|${p.xmlPath}|${p.context}|${p.itemSetId ?? ''}|${p.treeSetId ?? ''}|${p.loadoutId ?? ''}` : '';
+    const revision = this.usingCharacter() ? this.cfg.config().character?.pastedAt ?? 0 : '';
+    return p ? `${p.id}|${p.xmlPath}|${revision}|${p.context}|${p.itemSetId ?? ''}|${p.treeSetId ?? ''}|${p.loadoutId ?? ''}|${this.campaignAct() ?? ''}` : '';
   }
 
   private buildOpts() {
@@ -341,6 +382,7 @@ export class PobUpgradeComponent implements OnInit, OnDestroy {
       itemSet: prof?.itemSetId || '',
       treeSet: prof?.treeSetId || '',
       loadout: prof?.loadoutId || '',
+      act: this.campaignAct() ?? undefined,
     };
   }
 
@@ -359,7 +401,7 @@ export class PobUpgradeComponent implements OnInit, OnDestroy {
       }
       this.meta.set(res.data);
       // Per build, not per item set/tree/loadout: switching those keeps what the player typed.
-      const buildKey = forKey.split('|').slice(0, 2).join('|');
+      const buildKey = forKey.split('|').slice(0, 3).join('|');
       if (this.store.maxLevelFor !== buildKey) {
         this.store.maxLevelFor = buildKey;
         const lvl = res.data.build_meta?.level;
@@ -378,9 +420,9 @@ export class PobUpgradeComponent implements OnInit, OnDestroy {
       this.store.lastModsKey = '';
       if (this.advancedOpen()) void this.loadSlotMods();
     } catch (err) {
-      this.failed(err);
+      if (forKey === this.profileKey()) this.failed(err);
     } finally {
-      this.loadingMeta.set(false);
+      if (forKey === this.profileKey()) this.loadingMeta.set(false);
     }
   }
 
@@ -522,6 +564,43 @@ export class PobUpgradeComponent implements OnInit, OnDestroy {
     this.addStatKey.set('');
   }
 
+  protected applySearchPreset(preset: SearchPreset): void {
+    const dps = DEFAULT_WEIGHTS[0];
+    const ehp = { ...DEFAULT_WEIGHTS[1], weightMult: 1 };
+    if (preset === 'dps') this.statWeights.set([dps]);
+    else if (preset === 'survival') this.statWeights.set([ehp]);
+    else if (preset === 'balanced') this.resetWeights();
+    else {
+      const gaps = this.meta()?.gap_stats;
+      // Some slots cannot roll defensive modifiers. Keep a small DPS weight so they still produce useful searches.
+      const weights = [ehp, { ...dps, weightMult: 0.25 }];
+      const add = (stat: string, weightMult: number) => weights.push({ stat, label: this.i18n.t('pob.up.stat.' + stat), weightMult });
+      const belowCap = (['fire', 'cold', 'lightning'] as const).some((k) => gaps?.[k] != null && gaps[k] < (gaps[`${k}_cap`] ?? gaps[k]));
+      if (belowCap) add('ElementalResistCoverage', 2);
+      if (gaps?.hit_chance != null && gaps.hit_chance < 100) add('HitChance', 1);
+      if (gaps?.spirit_free != null && gaps.spirit_free < 0) add('Spirit', 1);
+      const meta = this.meta()?.build_meta;
+      for (const [stat, name] of [['str', 'Str'], ['dex', 'Dex'], ['int', 'Int']] as const) {
+        const need = gaps?.[`req_${stat}`];
+        if (meta && need != null && meta[stat] < need) add(name, 1);
+      }
+      this.statWeights.set(weights);
+    }
+  }
+
+  protected warningLabels(item: PobTraderResultItem): string[] {
+    return (item.warnings ?? []).map(({ code, metric }) => {
+      const label = code === 'resistance' ? this.i18n.t('compare.resShort.' + metric)
+        : code === 'attribute' ? this.i18n.t('pob.up.stat.' + metric[0].toUpperCase() + metric.slice(1)) : '';
+      return this.i18n.t('pob.up.warning.' + code, { stat: label });
+    });
+  }
+
+  protected valuePerDivine(item: PobTraderResultItem): string | null {
+    return item.price_div != null && item.price_div > 0 && item.score_percent > 0
+      ? this.fmtNum(item.score_percent / item.price_div, 2) : null;
+  }
+
   protected resetWeights(): void {
     this.statWeights.set(DEFAULT_WEIGHTS);
   }
@@ -568,6 +647,7 @@ export class PobUpgradeComponent implements OnInit, OnDestroy {
         maxPrice: positive(this.maxPrice()),
         maxPriceType: this.maxPriceType() || null,
         maxLevel: positive(this.maxLevel()),
+        lockRequirements: this.usingCharacter(),
         sockets: positive(this.minSockets()),
         onlyUnique: this.onlyUnique() && !!this.slotUnique(),
         minWeight: this.minWeight(),

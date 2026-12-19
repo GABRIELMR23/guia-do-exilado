@@ -12,6 +12,7 @@
         }
       } @else {
         <span class="lbl">{{ 'pob.bar.active' | t }}</span>
+        <small class="b-note warn">{{ 'pob.up.guideFallback' | t }}</small>
         <app-select class="b-pick" [options]="buildOptions()" [value]="active.id" (valueChange)="selectBuild($any($event))" [sort]="false" [disabled]="pob.busy()" />
       }
     </div>

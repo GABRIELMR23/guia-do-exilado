@@ -346,6 +346,7 @@ class PobWorker {
 
   traderGetMeta(opts = {}) {
     return this.request('trader_get_meta', {
+      act: opts.act ?? undefined,
       build_path: opts.buildPath || undefined,
       pob_path: opts.pobPath || undefined,
       context: opts.context || undefined,
@@ -380,6 +381,8 @@ class PobWorker {
 
   traderGenerateQuery(opts = {}) {
     return this.request('trader_generate_query', {
+      act: opts.act ?? undefined,
+      lock_requirements: opts.lockRequirements === true,
       build_path: opts.buildPath || undefined,
       pob_path: opts.pobPath || undefined,
       context: opts.context || undefined,
@@ -409,6 +412,7 @@ class PobWorker {
 
   traderEvaluateResults(opts = {}) {
     return this.request('trader_evaluate_results', {
+      act: opts.act ?? undefined,
       build_path: opts.buildPath || undefined,
       pob_path: opts.pobPath || undefined,
       context: opts.context || undefined,

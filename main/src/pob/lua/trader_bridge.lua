@@ -122,6 +122,29 @@ local function resolve_stat_weights(raw_weights)
 	return resolved
 end
 
+local function resistance_cap(output, element)
+	local value = output[element .. "Resist"]
+	local missing = output["Missing" .. element .. "Resist"]
+	if type(value) == "number" and type(missing) == "number" then
+		return value + missing
+	end
+	return output[element .. "ResistMax"]
+end
+
+local function trade_stat_value(output, stat_table)
+	if stat_table.stat == "ElementalResistCoverage" then
+		local deficit = 0
+		for _, element in ipairs({ "Fire", "Cold", "Lightning" }) do
+			local resist, cap = output[element .. "Resist"], resistance_cap(output, element)
+			if type(resist) == "number" and type(cap) == "number" then
+				deficit = deficit + math.max(0, cap - resist)
+			end
+		end
+		return math.max(1, 100 - deficit / 3)
+	end
+	return data.powerStatList.GetFromOutput(output, stat_table, true)
+end
+
 local function weighted_ratio_outputs(base_output, new_output, stat_weights)
 	local mean_stat_diff = 0
 	local max_inc = (data.misc and data.misc.maxStatIncrease) or 2
@@ -130,8 +153,8 @@ local function weighted_ratio_outputs(base_output, new_output, stat_weights)
 		local base_mod_sum = 0
 		local new_mod_sum = 0
 		for _, mod in ipairs({ ... }) do
-			base_mod_sum = base_mod_sum + data.powerStatList.GetFromOutput(base_output, mod, true)
-			new_mod_sum = new_mod_sum + data.powerStatList.GetFromOutput(new_output, mod, true)
+			base_mod_sum = base_mod_sum + trade_stat_value(base_output, mod)
+			new_mod_sum = new_mod_sum + trade_stat_value(new_output, mod)
 		end
 		if base_mod_sum == math.huge then
 			return 0
@@ -163,7 +186,7 @@ local function get_trade_stat_value(output, stat_table, use_full_dps_fallback)
 			+ data.powerStatList.GetFromOutput(output, { stat = "TotalDotDPS" }, true)
 			+ data.powerStatList.GetFromOutput(output, { stat = "CombinedDPS" }, true)
 	end
-	return data.powerStatList.GetFromOutput(output, stat_table, true)
+	return trade_stat_value(output, stat_table)
 end
 
 local function get_trade_stat_ratio(base_output, new_output, stat_table)
@@ -399,6 +422,32 @@ local function recalc_build_output()
 			return
 		end
 	end
+end
+
+-- Campaign settings affect this operation only; the comparator and XML keep their original context.
+local function with_resistance_penalty(act, fn)
+	if type(act) ~= "number" or act < 1 or act > 7 or act ~= m_floor(act) then
+		return fn()
+	end
+	local config = build.configTab
+	local before = config.input.resistancePenalty
+	local penalty = -10 * (act - 1)
+	if before == penalty then
+		return fn()
+	end
+	local ok, result = pcall(function()
+		config.input.resistancePenalty = penalty
+		config:BuildModList()
+		recalc_build_output()
+		return fn()
+	end)
+	config.input.resistancePenalty = before
+	config:BuildModList()
+	recalc_build_output()
+	if not ok then
+		error(result)
+	end
+	return result
 end
 
 local function with_temporary_baseline(slot, phys_slot, existing_item, baseline_raw, recalc, fn)
@@ -713,6 +762,13 @@ function M.get_meta(_params)
 	return {
 		slots = slots,
 		power_stats = power_stats,
+		gap_stats = {
+			fire = out.FireResist, cold = out.ColdResist, lightning = out.LightningResist,
+			fire_cap = resistance_cap(out, "Fire"), cold_cap = resistance_cap(out, "Cold"), lightning_cap = resistance_cap(out, "Lightning"),
+			chaos = out.ChaosResist, chaos_cap = resistance_cap(out, "Chaos"),
+			life = out.Life, energy_shield = out.EnergyShield, hit_chance = out.HitChance,
+			spirit_free = out.SpiritUnreserved, req_str = out.ReqStr, req_dex = out.ReqDex, req_int = out.ReqInt,
+		},
 		default_weights = {
 			{ stat = "FullDPS", label = "Full DPS", weightMult = 1.0 },
 			{ stat = "TotalEHP", label = "Effective Hit Pool", weightMult = 0.5 },
@@ -961,14 +1017,23 @@ function M.generate_query(params)
 					},
 				}
 			end
-			if type(params.max_level) == "number" and params.max_level > 0 then
+			local req_filters = {}
+			local max_level = type(params.max_level) == "number" and params.max_level > 0 and m_floor(params.max_level) or nil
+			if params.lock_requirements then
+				local level = build.characterLevel or 1
+				max_level = math.min(max_level or level, level)
+				-- Remove the slot's item so its own attributes cannot make an upgrade appear usable.
+				local without_item = calc_func({ repSlotName = phys_slot })
+				for _, stat in ipairs({ "Str", "Dex", "Int" }) do
+					req_filters[stat:lower()] = { max = math.max(0, m_floor(num(without_item[stat], 0))) }
+				end
+			end
+			if max_level then
+				req_filters.lvl = { max = max_level }
+			end
+			if next(req_filters) then
 				budget = budget - 3
-				filters.req_filters = {
-					disabled = false,
-					filters = {
-						lvl = { max = m_floor(params.max_level) },
-					},
-				}
+				filters.req_filters = { disabled = false, filters = req_filters }
 			end
 			if type(params.sockets) == "number" and params.sockets > 0 then
 				budget = budget - 3
@@ -1510,6 +1575,34 @@ local function convert_price_to_divines(currency, amount, rates)
 	return nil
 end
 
+local function upgrade_warnings(item, base, candidate, available)
+	local warnings = {}
+	local requirements = item.requirements or {}
+	if num(requirements.level, 0) > (build.characterLevel or 1) then
+		t_insert(warnings, { code = "level", metric = "level" })
+	end
+	for _, stat in ipairs({ "Str", "Dex", "Int" }) do
+		local key = stat:lower()
+		if num(requirements[key .. "Mod"], 0) > num(available[stat], 0)
+			or (num(candidate["Req" .. stat], 0) > num(candidate[stat], 0)
+				and num(base["Req" .. stat], 0) <= num(base[stat], 0)) then
+			t_insert(warnings, { code = "attribute", metric = key })
+		end
+	end
+	for _, element in ipairs({ "Fire", "Cold", "Lightning", "Chaos" }) do
+		local key = element .. "Resist"
+		local cap = resistance_cap(candidate, element)
+		if type(candidate[key]) == "number" and type(cap) == "number"
+			and type(base[key]) == "number" and candidate[key] < base[key] and candidate[key] < cap then
+			t_insert(warnings, { code = "resistance", metric = element:lower() })
+		end
+	end
+	if num(candidate.SpiritUnreserved, 0) < math.min(0, num(base.SpiritUnreserved, 0)) then
+		t_insert(warnings, { code = "spirit", metric = "spirit" })
+	end
+	return warnings
+end
+
 function M.evaluate_results(params)
 	local slot, phys_slot, existing_item, nid = resolve_slot_and_item(params.slot_name, params.node_id)
 	return with_temporary_baseline(slot, phys_slot, existing_item, params.baseline_item_raw, true, function(active_item)
@@ -1531,6 +1624,7 @@ function M.evaluate_results(params)
 			base_dps = num(base_output.TotalDPS)
 		end
 		local base_ehp = num(base_output.TotalEHP)
+		local available = calc_func({ repSlotName = phys_slot })
 
 		local evaluated = {}
 		local filtered_out = 0
@@ -1647,6 +1741,7 @@ function M.evaluate_results(params)
 						ehp_pct = ehp_pct,
 						stat_details = stat_details,
 						compare_lines = compare_lines,
+						warnings = upgrade_warnings(item, base_output, new_output, available),
 						card = build_item_card(item, raw_entry.api_item),
 						item_raw = final_raw,
 						exact_search_url = exact_url,
@@ -1770,11 +1865,11 @@ function M.handle_json(json_text)
 	local ok, result = xpcall(function()
 		local method = req and req.method
 		local params = (req and req.params) or {}
-		if method == "get_meta" then return M.get_meta(params) end
+		if method == "get_meta" then return with_resistance_penalty(params.act, function() return M.get_meta(params) end) end
 		if method == "detect_slot_for_item" then return M.detect_slot_for_item(params) end
 		if method == "list_slot_mods" then return M.list_slot_mods(params) end
-		if method == "generate_query" then return M.generate_query(params) end
-		if method == "evaluate_results" then return M.evaluate_results(params) end
+		if method == "generate_query" then return with_resistance_penalty(params.act, function() return M.generate_query(params) end) end
+		if method == "evaluate_results" then return with_resistance_penalty(params.act, function() return M.evaluate_results(params) end) end
 		if method == "parse_url" then return M.parse_url(params) end
 		if method == "compare_lines" then return M.compare_lines(params) end
 		error({ code = "UNKNOWN_TRADER_METHOD", message = "Unknown trader method: " .. tostring(method) })

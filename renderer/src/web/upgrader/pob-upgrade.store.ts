@@ -56,6 +56,7 @@ export class PobUpgradeStore {
   readonly statWeights = signal<PobTraderStatWeight[]>(DEFAULT_WEIGHTS);
   readonly minWeight = signal<number | null>(null);
   readonly maxLevel = signal<number | null>(null);
+  readonly campaignAct = signal<number | null>(null);
   readonly minSockets = signal<number | null>(null);
   readonly includeCorrupted = signal(true);
   readonly includeMirrored = signal(false);

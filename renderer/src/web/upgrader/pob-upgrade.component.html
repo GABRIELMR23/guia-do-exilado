@@ -55,6 +55,23 @@
       </div>
     }
 
+    <section class="gap-summary" [attr.aria-label]="'pob.up.gaps' | t">
+      <div class="gap-heading">
+        <strong>{{ 'pob.up.gaps' | t }}</strong>
+        <app-select [options]="actOptions()" [value]="campaignAct() === null ? '' : '' + campaignAct()" (valueChange)="campaignAct.set(numOrNull($event))" [sort]="false" [label]="'pob.up.act.label' | t" />
+      </div>
+      @if (gapRows().length) {
+        <dl class="gap-stats">
+          @for (row of gapRows(); track row.key) {
+            <div [class.low]="row.low"><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>
+          }
+        </dl>
+      }
+      @if (usingCharacter() && meta(); as current) {
+        <small class="hint">{{ 'pob.up.reqLocked' | t: { level: current.build_meta.level } }}</small>
+      }
+    </section>
+
     <div class="fields">
       <div class="field slot">
         <span class="lbl">{{ 'pob.up.slot' | t }}</span>
@@ -80,6 +97,12 @@
         <span class="lbl">{{ 'pob.up.currency' | t }}</span>
         <app-select [options]="currencyOptions()" [value]="maxPriceType()" (valueChange)="maxPriceType.set($any($event))" [sort]="false" [label]="'pob.up.currency' | t" />
       </div>
+    </div>
+
+    <div class="preset-row" role="group" [attr.aria-label]="'pob.up.quickPresets' | t">
+      @for (preset of presets; track preset) {
+        <button class="btn small" [disabled]="loadingMeta() || searching()" (click)="applySearchPreset(preset)">{{ ('pob.up.quick.' + preset) | t }}</button>
+      }
     </div>
 
     <div class="run-row">
@@ -274,6 +297,12 @@
                 </span>
                 <span class="r-side">
                   <b class="score" [class.pos]="it.score_percent > 0" [class.neg]="it.score_percent < 0">{{ fmtPct(it.score_percent) }}</b>
+                  @if (valuePerDivine(it); as value) {
+                    <small class="value">{{ 'pob.up.valuePerDivine' | t: { value } }}</small>
+                  }
+                  @for (warning of warningLabels(it); track $index) {
+                    <small class="item-warning">{{ warning }}</small>
+                  }
                   @if (pricePart(it); as pr) {
                     <small class="price">{{ pr.amount }}<ng-container *ngTemplateOutlet="curTpl; context: { $implicit: pr }" /></small>
                   }

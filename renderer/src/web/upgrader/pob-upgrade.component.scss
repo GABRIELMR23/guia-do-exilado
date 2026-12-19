@@ -212,6 +212,27 @@ input[type='url'] {
   }
 }
 
+.gap-summary {
+  margin-block: var(--space-md);
+  padding: var(--space-md);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.gap-heading, .gap-stats, .preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+}
+.gap-heading { justify-content: space-between; }
+.gap-stats {
+  dt { color: var(--muted); font-size: var(--fs-xs); }
+  dd { margin: 0; font-variant-numeric: tabular-nums; }
+}
+.gap-stats .low dd, .item-warning { color: var(--warn); }
+.preset-row { margin-block: var(--space-md); }
+.value { color: var(--muted); }
+
 .run-row {
   display: flex;
   align-items: center;
