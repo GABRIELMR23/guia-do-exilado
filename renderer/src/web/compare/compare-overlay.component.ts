@@ -114,6 +114,13 @@ export class CompareOverlayComponent implements AfterViewInit, OnDestroy {
     bridge.compare.close();
   }
 
+  protected searchUpgrade(): void {
+    const raw = this.state()?.raw;
+    if (!raw) return;
+    bridge.compare.close();
+    bridge.pobTrader.openFromItem(this.lang.translate(raw));
+  }
+
   // A click without moving is still a click.
   protected barDown(e: MouseEvent): void {
     const t = e.target as HTMLElement | null;

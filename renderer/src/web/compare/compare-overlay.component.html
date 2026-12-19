@@ -49,6 +49,14 @@
           @if (untranslated()) {
             <p class="lang-note">{{ 'compare.untranslated' | t: { n: untranslated() } }}</p>
           }
+          @if (st.data.recommended_slot && st.raw) {
+            <div class="upgrade-action">
+              <button type="button" class="upgrade-btn" (click)="searchUpgrade()">
+                <app-icon name="search" [size]="14" />
+                {{ 'item.tile.upgrade' | t }}
+              </button>
+            </div>
+          }
         }
       }
     }
