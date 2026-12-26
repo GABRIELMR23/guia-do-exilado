@@ -174,6 +174,8 @@ function modRow(r, pt, src) {
     pt: pt ? noInternal(text(pt.str)) : '',
   };
   if (!out.en) out.en = fixedEn(out.pt);
+  // PoE2DB has no weight for the Abyss modifiers of the Time-Lost jewels; the others all have 1.
+  if (src === 'desecrated' && !(out.w > 0)) out.w = 1;
   // PoE2DB has one with no family: on its own, not sharing an empty one.
   if (!out.fam) out.fam = out.en;
   if (src === 'normal') out.name = { en: r.Name, pt: pt?.Name ?? r.Name };

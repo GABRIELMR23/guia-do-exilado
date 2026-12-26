@@ -87,7 +87,8 @@ export class ModRegexComponent {
   protected readonly baseIcon = computed(() => (this.kind() === 'base' ? CLASS_ICON[this.sel().cls] || 'bag' : this.kind() === 'tablet' ? 'layers' : 'gem'));
 
   protected name(o: { en: string; pt: string }): string {
-    return this.lang() === 'pt' ? o.pt : o.en;
+    // Some Portuguese game texts start with an invisible wide character.
+    return this.lang() === 'pt' ? o.pt.replace(/\u3164/g, '') : o.en;
   }
 
   protected typeName(b: RegexBase): string {

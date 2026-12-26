@@ -83,7 +83,7 @@ const web = '../renderer/src/web/';
 
 // ---------- Craft simulator: the item card ----------
 {
-  provide(CraftDataService, {});
+  provide(CraftDataService, { reveals: new Map() });
   const { CraftState } = await import(web + 'craft/craft.state.ts');
   const { CraftCardComponent } = await import(web + 'craft/craft-card.component.ts');
   const state = new CraftState();
