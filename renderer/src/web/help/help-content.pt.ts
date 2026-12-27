@@ -182,11 +182,21 @@ export const HELP_PT: HelpSection[] = [
         ],
       },
       { t: 'p', text: 'O que você marca fica guardado em perfis. Nos três pontinhos dá para criar outros, por exemplo um para cada build ou para cada estratégia de farm.' },
-      { t: 'h', text: 'Histórico de mapas e Sessões' },
+      { t: 'h', text: 'Mapas e sessões' },
       {
         t: 'p',
-        text: 'As duas telas ficam no menu ao lado, em **Geral**. O Guia do Exilado anota cada mapa que você faz. Em **Histórico de mapas**, você vê o tempo médio, o melhor tempo e em quantos mapas morreu. Clique em um mapa para ver só ele, com o chefe e cada vez que você fez. Em **Sessões**, você vê como foi cada vez que jogou: quantos mapas fez, quantos por hora e onde o tempo foi.',
+        text: 'Fica no menu ao lado, em **Geral**. O Guia do Exilado anota cada mapa que você faz e cada vez que você joga. Escolha uma sessão na lista para ver quanto ganhou, quantos mapas fez e quanto tempo jogou. **O que entrou** mostra as moedas da sessão e **Mapas** mostra os mapas dela. Em **Tudo**, você vê as sessões juntas e o tempo médio de cada mapa.',
       },
+      {
+        t: 'p',
+        text: 'O ganho vem das suas abas públicas. Escreva o nome da sua conta e o baú é lido no site do trade ao abrir o jogo, a cada 30 minutos e ao fechar. Para ler só quando quiser, abra os três pontinhos, desligue **Ler o baú sozinho** e use **Ler o baú agora**.',
+      },
+      { t: 'h', text: 'Configurar baús' },
+      {
+        t: 'p',
+        text: 'No **Stash Tracker**, clique em **Configurar baús**. Um cartão abre por cima do jogo e mostra um baú de cada vez. Copie o nome, cole no nome da aba, marque **Pública** e passe para o próximo. No fim, troque de área e o app confere os baús. Assim o baú inteiro é contado e você não precisa pôr preço em cada item.',
+      },
+      { t: 'p', text: 'O nome põe um preço de mentira nos itens, só para o app achar a aba. Se alguém pedir para comprar, é só ignorar. Para vender, use outra aba.' },
       { t: 'h', text: 'Painel do Waystone' },
       {
         t: 'p',

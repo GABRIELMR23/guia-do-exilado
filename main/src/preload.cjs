@@ -29,6 +29,19 @@ contextBridge.exposeInMainWorld('exilado', {
   },
   env: { onUpdate: on('env:update'), keyCapture: (on) => ipcRenderer.send('env:key-capture', !!on) },
   sessions: { reveal: () => ipcRenderer.send('sessions:reveal') },
+  sessionStash: {
+    state: () => ipcRenderer.invoke('session-stash:state'),
+    refresh: () => ipcRenderer.invoke('session-stash:refresh'),
+    onUpdate: on('session-stash:update'),
+  },
+  stashSetup: {
+    open: () => ipcRenderer.invoke('stash-setup:open'),
+    act: (action) => ipcRenderer.send('stash-setup:act', String(action ?? '')),
+    onCard: on('stash-setup:card'),
+    size: (w, h) => ipcRenderer.send('stash-setup:size', w, h),
+    dragStart: () => ipcRenderer.send('stash-setup:drag-start'),
+    dragEnd: () => ipcRenderer.send('stash-setup:drag-end'),
+  },
   clipboard: { write: (text) => ipcRenderer.invoke('clipboard:write', text) },
   files: {
     saveExport: (fileName, content) => ipcRenderer.invoke('export:save', { fileName, content }),

@@ -182,11 +182,21 @@ export const HELP_EN: HelpSection[] = [
         ],
       },
       { t: 'p', text: 'What you mark is kept in profiles. The three dots let you create others, for example one for each build or for each farming strategy.' },
-      { t: 'h', text: 'Map history and Sessions' },
+      { t: 'h', text: 'Maps and sessions' },
       {
         t: 'p',
-        text: 'Both screens are in the side menu, under **General**. Guia do Exilado keeps track of every map you run. In **Map history**, you see the average time, the best time and how many maps had a death. Click a map to see only that one, with its boss and every run you did. In **Sessions**, you see how each time you played went: how many maps you ran, how many per hour and where the time went.',
+        text: 'It is in the side menu, under **General**. Guia do Exilado keeps track of every map you run and every time you play. Pick a session in the list to see how much you made, how many maps you ran and how long you played. **What came in** shows the currency of the session and **Maps** shows its maps. In **Everything**, you see all the sessions together and the average time of each map.',
       },
+      {
+        t: 'p',
+        text: 'The gain comes from your public tabs. Type your account name and the stash is read on the trade site when the game opens, every 30 minutes and when it closes. To read it only when you want, open the three dots, turn off **Read the stash on its own** and use **Read the stash now**.',
+      },
+      { t: 'h', text: 'Set up stashes' },
+      {
+        t: 'p',
+        text: 'In the **Stash Tracker**, click **Set up stashes**. A card opens over the game and shows one stash at a time. Copy the name, paste it as the tab name, tick **Public** and go to the next one. At the end, change area and the app checks the stashes. This way the whole stash counts and you do not need to price each item.',
+      },
+      { t: 'p', text: 'The name puts a fake price on the items, only so the app can find the tab. If someone asks to buy, just ignore it. To sell, use another tab.' },
       { t: 'h', text: 'Waystone panel' },
       {
         t: 'p',

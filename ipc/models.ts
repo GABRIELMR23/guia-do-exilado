@@ -337,7 +337,8 @@ export interface AppConfig {
 
   // --- slot: sessions ---
   // summary = end-of-session card in the main window when the game closes; idleMin = minutes still before the session ends.
-  sessions: { summary: boolean; idleMin: number };
+  // stash = reads the public tabs on its own while the game is open; follow = the list of every map scrolls to the one the player is in.
+  sessions: { summary: boolean; idleMin: number; stash: boolean; follow: boolean };
   // --- slot: display ---
   // ultrawide: overlays open inside the centred 16:9 area ('auto' = when the game window is wider than 16:9).
   display: { ultrawide: UltrawideMode };

@@ -1,5 +1,5 @@
 // Access to window.exilado, with a fallback for running in a plain browser. Types: ipc/types.ts.
-import type { ExiladoBridge, PatrimonyProgress, VouchReminder } from '../../../../ipc/types';
+import type { ExiladoBridge, PatrimonyProgress, SessionStashState, VouchReminder } from '../../../../ipc/types';
 import type { AppConfig } from './models';
 import type { FollowBuild } from '../../../../ipc/models';
 import { demoFollowBuild } from '../builds/follow/follow-demo';
@@ -10,6 +10,8 @@ import { demoAuthorFilters } from '../lootfilter/lootfilter-author-demo';
 import { demoWhiteboardApi } from '../whiteboard/whiteboard-demo';
 import { demoMe, demoReminders, demoRequests, demoServices } from '../services/services-demo';
 import { demoPatrimonyProgress, demoPatrimonyState } from '../patrimony/patrimony-demo';
+import { demoSetup } from '../patrimony/stash-setup-demo';
+import { demoStash } from '../map-check/session-demo';
 import { demoEconomyHistory } from '../economy/economy-demo';
 import { demoRewardsPayload } from '../rewards-scan/rewards-scan-demo';
 import { demoCharacterData, demoCharacterStage } from '../my-character/character-demo';
@@ -62,6 +64,29 @@ function browserFallback(): ExiladoBridge {
     },
     env: { onUpdate: noop, keyCapture: () => undefined },
     sessions: { reveal: () => undefined },
+    // Browser test: #/mapas-e-sessoes?demo=1 (Update simulates a reading; &account=0 = no account written).
+    sessionStash: ((): ExiladoBridge['sessionStash'] => {
+      let state = demoStash();
+      const listeners = new Set<(s: SessionStashState) => void>();
+      const send = (next: SessionStashState) => {
+        state = next;
+        listeners.forEach((cb) => cb(next));
+      };
+      return {
+        state: async () => state,
+        refresh: async () => {
+          if (!state.last) return { code: 'error', state };
+          send({ ...state, reading: true });
+          await new Promise((r) => setTimeout(r, 2500));
+          send(demoStash(true));
+          return { code: '', state };
+        },
+        onUpdate: (cb) => {
+          listeners.add(cb);
+          return () => listeners.delete(cb);
+        },
+      };
+    })(),
     clipboard: { write: async (t) => (await navigator.clipboard?.writeText(t), true) },
     files: {
       saveExport: async (name) => name,
@@ -418,6 +443,21 @@ function browserFallback(): ExiladoBridge {
     })(),
 
     // --- slot: patrimony ---
+    // Browser test: #/stash-setup-card?demo=1.
+    stashSetup: ((): ExiladoBridge['stashSetup'] => {
+      let act: ReturnType<typeof demoSetup> = () => undefined;
+      return {
+        open: async () => ({ ok: false, error: 'no-game' }),
+        act: (action) => act(action),
+        onCard: (cb) => {
+          if (/[?&]demo=1/.test(location.hash)) act = demoSetup(cb);
+          return () => undefined;
+        },
+        size: () => undefined,
+        dragStart: () => undefined,
+        dragEnd: () => undefined,
+      };
+    })(),
     // Browser test: #/patrimonio?demo=1 (Update simulates a reading, then locks for 30 min; &reading=1 opens in the middle of one, &lock=1 locked).
     patrimony: ((): ExiladoBridge['patrimony'] => {
       const demo = () => /[?&]demo=1/.test(location.hash);

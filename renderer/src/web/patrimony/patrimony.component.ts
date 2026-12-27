@@ -34,6 +34,7 @@ export class PatrimonyComponent {
   protected readonly progress = this.svc.progress;
   protected readonly reading = this.svc.reading;
   protected readonly error = this.svc.error;
+  protected readonly setupProblem = this.svc.setupProblem;
   protected readonly query = this.svc.query;
   protected readonly showUnpriced = this.svc.showUnpriced;
   protected readonly kind = this.svc.kind;
@@ -116,6 +117,10 @@ export class PatrimonyComponent {
       if (!this.reading()) this.svc.clearError();
     });
     void this.svc.load();
+  }
+
+  protected setUp(): void {
+    void this.svc.setUp();
   }
 
   // Wakes exactly when the 'in N min' label changes and when the lock ends, so Update unlocks on time.

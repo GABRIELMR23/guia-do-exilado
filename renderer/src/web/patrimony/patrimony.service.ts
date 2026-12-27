@@ -15,6 +15,9 @@ export class PatrimonyService {
   // Built when shown, so it follows the interface language.
   readonly error = computed(() => this.errorText(this.failure()));
 
+  // Why the setup card did not open over the game.
+  readonly setupProblem = signal('');
+
   readonly query = signal('');
   readonly showUnpriced = signal(false);
   readonly kind = signal('');
@@ -26,9 +29,11 @@ export class PatrimonyService {
       if (p.stage === 'done') {
         this.reading.set(false);
         this.progress.set(null);
+        this.failure.set(p.failure ?? null);
         void this.load();
         return;
       }
+      this.failure.set(null);
       this.progress.set(p);
       this.reading.set(true);
     });
@@ -83,11 +88,22 @@ export class PatrimonyService {
     }
   }
 
+  async setUp(): Promise<void> {
+    this.setupProblem.set('');
+    try {
+      const r = await bridge.stashSetup.open();
+      if (!r.ok) this.setupProblem.set(r.error === 'account' ? 'pat.err.account' : 'pat.setup.noGame');
+    } catch {
+      this.setupProblem.set('pat.err.failed');
+    }
+  }
+
   fail(): void {
     this.failure.set('failed');
   }
 
   clearError(): void {
+    this.setupProblem.set('');
     this.failure.set(null);
   }
 

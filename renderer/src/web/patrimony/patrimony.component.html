@@ -95,6 +95,10 @@
           <button class="btn" (click)="update()">{{ 'pat.cancel' | t }}</button>
           <span class="xs muted note">{{ 'pat.readingNote' | t }}</span>
         } @else {
+          <button class="btn" (click)="setUp()" [disabled]="!account() || saving()"><app-icon name="gear" [size]="16" /> {{ 'pat.setup' | t }}</button>
+          @if (setupProblem(); as key) {
+            <span class="xs warn note" role="alert">{{ key | t }}</span>
+          }
           <button class="btn renew" (click)="update()" [disabled]="!account() || saving() || waitMin() > 0">
             <app-icon name="reset" [size]="16" />
             @if (waitMin(); as m) {

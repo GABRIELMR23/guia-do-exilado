@@ -89,6 +89,8 @@ const servicesIpc = require('./services/services-ipc.cjs');
 
 // --- slot: patrimony ---
 const patrimonyIpc = require('./patrimony/patrimony-ipc.cjs');
+const sessionStashIpc = require('./patrimony/session-stash-ipc.cjs');
+const stashSetupIpc = require('./patrimony/stash-setup-ipc.cjs');
 
 // --- slot: whiteboard ---
 const whiteboardWindow = require('./windowing/whiteboard-window.cjs');
@@ -183,6 +185,8 @@ function registerIpc() {
 
   // --- slot: patrimony ---
   patrimonyIpc.registerPatrimonyIpc();
+  sessionStashIpc.registerSessionStashIpc();
+  stashSetupIpc.registerStashSetupIpc();
 
   // --- slot: whiteboard ---
   whiteboardWindow.registerWhiteboardIpc();

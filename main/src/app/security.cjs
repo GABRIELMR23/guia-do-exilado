@@ -46,7 +46,7 @@ function stripTestEnv(env) {
 
 // Channels only the main window uses: sign-in to the trade site, folder pickers and the ones that type into the game.
 const MAIN_WINDOW_ONLY = new Set([
-  'trade:auth-login', 'trade:auth-logout', 'pob:pick-folder', 'pob:pick-xml', 'shell:openExports', 'sessions:reveal',
+  'trade:auth-login', 'trade:auth-logout', 'pob:pick-folder', 'pob:pick-xml', 'shell:openExports', 'sessions:reveal', 'session-stash:refresh',
   'log:pick', 'lootfilter:pick-folder', 'lootfilter:apply', 'lootfilter:fetch-update', 'anoints:search',
   'services:login', 'services:logout', 'services:add-link', 'services:remove-link', 'services:create', 'services:remove', 'services:renew',
   'services:request', 'services:vouch', 'services:reminder-dismiss', 'services:reminder-rate', 'update:install',

@@ -831,6 +831,8 @@ export interface ExiladoBridge {
   env: { onUpdate(cb: (env: EnvInfo) => void): Unsub; keyCapture(on: boolean): void };
   // Brings the main window up for the end-of-session card (only once the game is closed).
   sessions: { reveal(): void };
+  sessionStash: ExiladoSessionStashApi;
+  stashSetup: ExiladoStashSetupApi;
   clipboard: { write(text: string): Promise<boolean> };
   files: {
     saveExport(fileName: string, content: string): Promise<string>;
@@ -1686,11 +1688,74 @@ export interface ExiladoServicesApi {
   rateReminder(id: number, stars: number, text: string): Promise<ServicesReply<true>>;
 }
 
+// --- slot: session stash --- (gain of a play session: public tabs read on their own while the game is open)
+export interface StashItem {
+  name: string;
+  // web.poecdn.com only ('' when the site sent none).
+  icon: string;
+  qty: number;
+  // Divine per unit; null = no price found.
+  price: number | null;
+  tab: string;
+}
+
+export interface StashSnapshot {
+  at: number;
+  trigger: 'open' | 'timer' | 'close' | 'click';
+  league: string;
+  account: string;
+  // Exalted per Divine (0 = unknown).
+  exPerDiv: number;
+  // Had tabs set up for the app.
+  tracked?: boolean;
+  // The stash has more items than one reading reaches.
+  approx: boolean;
+  items: StashItem[];
+}
+
+
+export interface SessionStashState {
+  account: string;
+  reading: boolean;
+  // Last whole reading of this account.
+  last: StashSnapshot | null;
+  // Why the last try did not end ('' = it did).
+  problem: '' | 'wait' | 'login' | 'blocked' | 'error' | 'prices';
+  noTabs: boolean;
+  // When Update may be clicked again (0 = now).
+  readyAt: number;
+}
+
+export interface ExiladoSessionStashApi {
+  state(): Promise<SessionStashState>;
+  refresh(): Promise<{ code: string; state: SessionStashState }>;
+  onUpdate(cb: (s: SessionStashState) => void): Unsub;
+}
+
+// "Set up stashes" card over the game (#/stash-setup-card).
+export type StashSetupAction = 'copy' | 'next' | 'skip' | 'prev' | 'check' | 'fix' | 'done' | 'close';
+export interface StashSetupCard {
+  // travel = waits for the area change; check = asks the site; result = what the site listed.
+  phase: 'step' | 'travel' | 'check' | 'result';
+  index: number;
+  copied: boolean;
+  problem: { code: string; retry: number } | null;
+  stashes: { name: string; code: string; status: '' | 'found' | 'skipped' }[];
+}
+export interface ExiladoStashSetupApi {
+  open(): Promise<{ ok: boolean; error?: 'account' | 'no-game' }>;
+  act(action: StashSetupAction): void;
+  onCard(cb: (card: StashSetupCard) => void): Unsub;
+  size(width: number, height: number): void;
+  dragStart(): void;
+  dragEnd(): void;
+}
+
 // --- slot: patrimony --- (tab /patrimonio: value of the player's public stash tabs, read only on the Update click)
 export interface PatrimonyItem {
   name: string;
   base: string;
-  // web.poecdn.com only ('' when the site sent none).
+  // web.poecdn.com or assets.poe.ninja ('' when there is none).
   icon: string;
   qty: number;
   // Divine per unit, kept from the reading; null = no price found.
@@ -1719,6 +1784,8 @@ export interface PatrimonySaved {
   // Items the reading could not reach (request cap or the 100-per-search limit).
   unread: number;
   capped: boolean;
+  // Had tabs set up for the app.
+  tracked?: boolean;
   // Set when the reading stopped early on a site error; what was read is kept, with no chart point.
   partial: { code: 'wait' | 'login' | 'blocked' | 'error'; retry: number } | null;
   items: PatrimonyItem[];
@@ -1731,13 +1798,15 @@ export interface PatrimonySaved {
 export interface PatrimonyProgress {
   // 'done' = the reading ended (ok or not): read state() again.
   stage: 'prices' | 'search' | 'fetch' | 'done';
-  // Search step: 'currency' | 'fragment' | 'unique' | 'all'.
+  // Search step: 'tracked' (tabs set up for the app) or the search's id.
   cat: string;
   step: number;
   steps: number;
   items: number;
   itemsTotal: number;
   etaS: number;
+  // On 'done': why the reading stopped.
+  failure?: Extract<PatrimonyResult, { ok: false }> | null;
 }
 
 export interface PatrimonyState {

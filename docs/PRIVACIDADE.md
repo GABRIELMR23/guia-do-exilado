@@ -6,6 +6,8 @@ O Guia do Exilado não coleta nem envia dados pessoais. Não tem telemetria nem 
 
 - **Site oficial do Path of Exile:** trade, preços, imagens dos itens e o placar público da guerra dos castelos (aba Castelos). O placar é consultado uma vez ao abrir o app (para mostrar ou esconder o botão),
   com a aba aberta e, se os avisos estiverem ligados e houver uma conta, a cada 5 minutos; nada é enviado além do nome da liga.
+- **Suas abas públicas do baú:** se você escreveu o nome da sua conta, o app consulta o site oficial de trade ao abrir o jogo, a cada 30 minutos com ele aberto e ao fechar, para calcular o ganho da sessão. Só o nome da conta é enviado,
+  e só aparece o que você deixou público. O resultado fica só no seu computador. O Stash Tracker lê as mesmas abas quando você clica em Atualizar ou termina de configurar os baús. Para desligar a leitura sozinha: Mapas e sessões → três pontinhos → Ler o baú sozinho.
 - **Site público de preços da comunidade:** preços da aba Economia e do price check.
 - **Sites de builds:** só quando você importa ou segue uma build.
 - **GitHub:** procurar e baixar atualizações (dá para desligar em Configurações → Versão).
@@ -30,6 +32,8 @@ Guia do Exilado does not collect or send personal data. No telemetry or ads. Sig
 ## Who the app talks to
 
 - **Official Path of Exile site:** trade, prices, item images and the public castle war scoreboard (Castles tab).
+- **Your public stash tabs:** if you typed your account name, the app checks the official trade site when the game opens, every 30 minutes while it is open and when it closes, to work out the gain of the session. Only the account name is sent,
+  and only what you made public shows up. The result stays only on your computer. The Stash Tracker reads the same tabs when you click Update or finish setting up the stashes. To turn off the automatic reading: Maps and sessions → three dots → Read the stash on its own.
 - **Public community price site:** prices for the Economy tab and the price check.
 - **Build sites:** only when you import or follow a build.
 - **GitHub:** checking for and downloading updates (can be turned off in Settings → Version).
