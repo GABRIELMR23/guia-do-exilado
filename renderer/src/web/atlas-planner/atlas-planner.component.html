@@ -1,0 +1,286 @@
+<div class="page">
+  <header>
+    <nav class="tabs-line" appSlideInd=".on" [attr.aria-label]="'nav.atlas' | t">
+      @for (x of tabs; track x.id) {
+        <button type="button" [class.on]="store.tab() === x.id" [attr.aria-current]="store.tab() === x.id ? 'page' : null" (click)="store.tab.set(x.id)">
+          <app-icon [name]="x.icon" [size]="16" />{{ 'atlas.tab.' + x.id | t }}
+        </button>
+      }
+    </nav>
+
+    <div class="actions">
+      @if (store.tab() === 'build') {
+        <button type="button" class="icon-btn" [disabled]="!store.history().length" [attr.title]="'atlas.undo' | t" [attr.aria-label]="'atlas.undo' | t" (click)="store.undo()">
+          <app-icon name="undo" [size]="17" />
+        </button>
+        <button type="button" class="btn small" [disabled]="!store.activeAlloc().nodes.length" (click)="store.clearActiveTree()">
+          <app-icon name="trash" [size]="14" />{{ 'atlas.clearTree' | t }}
+        </button>
+      }
+      <button type="button" class="btn small" (click)="openImport()"><app-icon name="paste" [size]="14" />{{ 'atlas.import' | t }}</button>
+      <button type="button" class="btn small" (click)="store.copyCode()"><app-icon name="copy" [size]="14" />{{ 'atlas.copy' | t }}</button>
+      <button type="button" class="btn small primary" (click)="openSave()"><app-icon name="bookmark" [size]="14" />{{ 'atlas.save' | t }}</button>
+    </div>
+  </header>
+
+  @if (store.loadError()) {
+    <p class="bad-banner">{{ 'atlas.loadError' | t }}</p>
+  } @else if (!store.dataset()) {
+    <p class="loading">{{ 'atlas.loading' | t }}</p>
+  } @else {
+    @switch (store.tab()) {
+      @case ('build') {
+        <div class="trees-bar">
+          <div class="tree-group">
+            <span class="grp-lbl">{{ 'atlas.group.atlas' | t }}</span>
+            @for (tid of atlasTrees; track tid) {
+              <button type="button" class="pill" [class.on]="store.activeTreeId() === tid" (click)="store.selectTree(tid)">
+                <span>{{ 'atlas.tree.' + tid | t }}</span>
+                <b [class.has]="store.pointsIn(tid) > 0">{{ store.pointsIn(tid) }}/{{ maxPointsOf(tid) }}</b>
+              </button>
+            }
+          </div>
+          <div class="tree-group">
+            <span class="grp-lbl">{{ 'atlas.group.genesis' | t }}</span>
+            @for (tid of genesisTrees; track tid) {
+              <button type="button" class="pill genesis" [class.on]="store.activeTreeId() === tid" (click)="store.selectTree(tid)">
+                <span>{{ 'atlas.tree.' + tid | t }}</span>
+                <b [class.has]="store.pointsIn(tid) > 0">{{ store.pointsIn(tid) }}/{{ maxPointsOf(tid) }}</b>
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="stages-bar">
+          <span class="grp-lbl">{{ 'atlas.stages.label' | t }}</span>
+          <div class="stage-pills">
+            @for (st of store.plan().stages; track st.id; let idx = $index) {
+              <button type="button" class="stage-btn" [class.on]="store.plan().stageIndex === idx" (click)="store.selectStage(idx)">
+                <span class="idx">{{ idx + 1 }}</span>
+                <span>{{ st.label }}</span>
+                <em>{{ stagePoints(st) }} pts</em>
+              </button>
+            }
+            <button type="button" class="btn small" (click)="store.addStage()"><app-icon name="plus" [size]="14" />{{ 'atlas.stages.add' | t }}</button>
+          </div>
+          <div class="search-box">
+            <app-icon name="search" [size]="14" />
+            <input
+              type="text"
+              [value]="store.search()"
+              [placeholder]="'atlas.search.placeholder' | t"
+              (input)="store.search.set(typed($event))"
+            />
+          </div>
+        </div>
+
+        <div class="workspace">
+          <app-atlas-canvas />
+
+          <aside class="side">
+            @if (store.plan().stages.length > 1) {
+              <div class="card stage-edit">
+                <label>
+                  <span>{{ 'atlas.stages.rename' | t }}</span>
+                  <input
+                    type="text"
+                    [maxLength]="stageLabelMax"
+                    [value]="store.currentStage().label"
+                    (change)="store.renameStage(store.plan().stageIndex, typed($event))"
+                  />
+                </label>
+                <button type="button" class="icon-btn" [attr.title]="'atlas.stages.remove' | t" [attr.aria-label]="'atlas.stages.remove' | t" (click)="store.removeStage(store.plan().stageIndex)">
+                  <app-icon name="trash" [size]="15" />
+                </button>
+              </div>
+            }
+
+            @if (store.inspectedNode(); as node) {
+              <section class="card inspector">
+                <div class="ins-head">
+                  <h3>{{ nodeTitle(node) }}</h3>
+                  <span class="badge">{{ 'atlas.kind.' + node.kind | t }}</span>
+                </div>
+                @for (line of nodeLines(node); track line) {
+                  <p class="stat">{{ line }}</p>
+                }
+
+                @if (node.choices?.length) {
+                  <div class="choices">
+                    <span class="choices-title">{{ 'atlas.choices.title' | t }}</span>
+                    @for (ch of node.choices; track ch.id; let ci = $index) {
+                      <button
+                        type="button"
+                        class="choice-btn"
+                        [class.on]="isAllocated(node.id) && selectedChoiceOf(node) === ch.id"
+                        (click)="store.pickChoice(node.id, ch.id)"
+                      >
+                        <span class="num">{{ ci + 1 }}</span>
+                        <span>{{ choiceLine(node, ch.id) }}</span>
+                      </button>
+                    }
+                  </div>
+                }
+
+                @if (node.kind !== 'start') {
+                  <button type="button" class="btn small full-w" (click)="store.clickNode(node.id)">
+                    {{ isAllocated(node.id) ? ('atlas.node.remove' | t) : ('atlas.node.allocate' | t) }}
+                  </button>
+                }
+              </section>
+            } @else {
+              <section class="card hint-card">
+                <p>{{ 'atlas.hint.click' | t }}</p>
+              </section>
+            }
+
+            <section class="card bonuses-card">
+              <div class="card-head">
+                <h3>{{ 'atlas.bonuses.title' | t }}</h3>
+                <span>{{ store.activeAlloc().nodes.length }}/{{ maxPointsOf(store.activeTreeId()) }}</span>
+              </div>
+              <div class="bonuses-scroll">
+                <app-atlas-bonuses [rows]="store.activeBonuses()" />
+              </div>
+            </section>
+          </aside>
+        </div>
+      }
+
+      @case ('presets') {
+        <div class="presets-page">
+          <div class="section-head">
+            <h2>{{ 'atlas.presets.heading' | t }}</h2>
+            <p>{{ 'atlas.presets.sub' | t }}</p>
+          </div>
+          <div class="preset-grid">
+            @for (p of store.presetSpecs(); track p.id) {
+              <article class="preset-card" [style.--accent]="p.accent">
+                <div class="p-head">
+                  <span class="p-tree">{{ 'atlas.tree.' + p.tree | t }}</span>
+                  <span class="p-stages">{{ 'atlas.presets.stagesN' | t: { n: p.stages.length } }}</span>
+                </div>
+                <h3>{{ 'atlas.preset.' + p.id + '.title' | t }}</h3>
+                <p>{{ 'atlas.preset.' + p.id + '.desc' | t }}</p>
+                <div class="p-foot">
+                  <button type="button" class="btn small primary" (click)="store.loadPreset(p)">
+                    <app-icon name="play" [size]="14" />{{ 'atlas.presets.load' | t }}
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+
+          <div class="section-head saved-head">
+            <h2>{{ 'atlas.saved.heading' | t }}</h2>
+            <button type="button" class="btn small" (click)="openImport()">
+              <app-icon name="paste" [size]="14" />{{ 'atlas.import' | t }}
+            </button>
+          </div>
+          <div class="saved-list">
+            @for (s of store.saved(); track s.id) {
+              <div class="saved-row" [class.on]="store.openId() === s.id">
+                <button type="button" class="saved-open" (click)="store.openSavedPlan(s)">
+                  <strong>{{ s.name }}</strong>
+                </button>
+                <button type="button" class="icon-btn" [attr.title]="'atlas.saved.delete' | t" [attr.aria-label]="'atlas.saved.delete' | t" (click)="store.deleteSavedPlan(s.id)">
+                  <app-icon name="trash" [size]="15" />
+                </button>
+              </div>
+            } @empty {
+              <p class="empty-saved">{{ 'atlas.saved.empty' | t }}</p>
+            }
+          </div>
+        </div>
+      }
+
+      @case ('summary') {
+        <div class="summary-page">
+          <section class="card summary-bonuses">
+            <div class="card-head">
+              <h2>{{ 'atlas.summary.bonuses' | t }}</h2>
+              <span>{{ 'atlas.summary.totalPts' | t: { n: store.totalStagePoints() } }}</span>
+            </div>
+            <app-atlas-bonuses [rows]="store.allBonuses()" />
+          </section>
+
+          <section class="card summary-stages">
+            <h2>{{ 'atlas.summary.progression' | t }}</h2>
+            @for (st of stageSummaries(); track st.stage.id) {
+              <div class="st-block" [class.on]="store.plan().stageIndex === st.index">
+                <div class="st-head">
+                  <button type="button" class="link-btn" (click)="store.selectStage(st.index); store.tab.set('build')">
+                    <strong>{{ st.index + 1 }}. {{ st.stage.label }}</strong>
+                  </button>
+                  <span>{{ st.points }} pts</span>
+                </div>
+                @for (ent of st.entries; track ent.treeId) {
+                  <div class="st-tree">
+                    <h4>{{ 'atlas.tree.' + ent.treeId | t }}</h4>
+                    <ul>
+                      @for (item of ent.added; track item.name) {
+                        <li>
+                          <b>{{ item.name }}</b>
+                          @if (item.choice) {
+                            <span class="st-choice">→ {{ item.choice }}</span>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                } @empty {
+                  <p class="empty-step">{{ 'atlas.summary.noChanges' | t }}</p>
+                }
+              </div>
+            }
+          </section>
+        </div>
+      }
+    }
+  }
+</div>
+
+@if (dialog() === 'save') {
+  <app-modal [heading]="'atlas.save.title' | t" width="26rem" initialFocus="input" (closed)="dialog.set(null)">
+    <form id="atlas-save" (submit)="$event.preventDefault(); save(false)">
+      <label>
+        {{ 'atlas.save.name' | t }}
+        <input type="text" [maxLength]="nameMax" [value]="nameInput()" (input)="nameInput.set(typed($event))" />
+      </label>
+    </form>
+    @if (store.full()) {
+      <p class="bad" role="alert">{{ 'atlas.save.full' | t: { n: savedMax } }}</p>
+    }
+    <div modal-foot>
+      @if (store.openSaved()) {
+        <button type="button" class="btn" [disabled]="!nameInput().trim() || store.full()" (click)="save(true)">{{ 'atlas.save.new' | t }}</button>
+      }
+      <button type="submit" form="atlas-save" class="btn primary" [disabled]="!nameInput().trim() || (store.full() && !store.openSaved())">{{ 'atlas.save' | t }}</button>
+    </div>
+  </app-modal>
+}
+
+@if (dialog() === 'import') {
+  <app-modal [heading]="'atlas.import.title' | t" width="34rem" initialFocus="textarea" (closed)="dialog.set(null)">
+    <label>
+      {{ 'atlas.import.label' | t }}
+      <textarea
+        rows="6"
+        spellcheck="false"
+        [placeholder]="'atlas.import.placeholder' | t"
+        [value]="importInput()"
+        (input)="importInput.set(typed($event)); badImport.set(false)"
+      ></textarea>
+    </label>
+    @if (badImport()) {
+      <p class="bad" role="alert">{{ 'atlas.import.bad' | t }}</p>
+    }
+    <div modal-foot>
+      <button type="button" class="btn primary" [disabled]="!importInput().trim()" (click)="doImport()">{{ 'atlas.import.open' | t }}</button>
+    </div>
+  </app-modal>
+}
+
+@if (store.toast()) {
+  <div class="toast" role="status">{{ store.toast() }}</div>
+}

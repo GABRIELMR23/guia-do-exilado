@@ -46,6 +46,8 @@ const DEFAULT_CONFIG: AppConfig = {
   castles: { account: '', league: '', card: false, notifyAttack: true, notifyLost: true, follow: [], faction: '', pos: null, pinned: false },
   // --- slot: vaal temple ---
   temple: { current: null, saved: [], run: null },
+  // --- slot: atlas planner ---
+  atlas: { current: null, saved: [] },
   // --- slot: treq ---
   tradeRequests: { card: true, notify: true, sound: true, waitText: '', thanksText: '', pos: null, pinned: false },
   // --- slot: sessions ---

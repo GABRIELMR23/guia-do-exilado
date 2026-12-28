@@ -197,6 +197,13 @@ export interface CharacterConfig {
   sourceUrl: string;
 }
 
+// code: JSON produced by atlas-planner/atlas-codec.ts.
+export interface SavedAtlasPlan {
+  id: string;
+  name: string;
+  code: string;
+}
+
 // cells: '<tile>:<room>:<tier>:<exits>:<flags>', see vaal-temple/temple-codec.ts.
 export interface SavedTemple {
   id: string;
@@ -319,6 +326,10 @@ export interface AppConfig {
   // --- slot: vaal temple ---
   // current = the layout being built; saved = My layouts; run = the player's own temple in the game.
   temple: { current: SavedTemple | null; saved: SavedTemple[]; run: TempleRun | null };
+
+  // --- slot: atlas planner ---
+  // current = active Atlas & Farm plan; saved = My farm plans.
+  atlas?: { current: SavedAtlasPlan | null; saved: SavedAtlasPlan[] };
 
   // --- slot: castles ---
   // account = Name#1234 to find the player's castles; league = API league name ('' = follow price.league); card = HUD card;
