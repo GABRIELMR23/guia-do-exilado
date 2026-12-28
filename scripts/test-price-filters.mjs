@@ -979,6 +979,36 @@ if (!trade) {
     assert.deepEqual([uses?.enabled, uses?.min], [true, 5]);
   });
 
+  test('relíquia: velocidade de movimento busca o mod da relíquia, sem soma (o site não acha a soma em relíquias)', () => {
+    const text = ['Item Class: Relics', 'Rarity: Magic', 'Seal Relic of Haste', '--------', 'Item Level: 80', '--------', '{ Suffix Modifier "of Haste" (Tier: 1) — Speed }', '10(8-10)% increased Movement Speed'].join('\n');
+    const on = buildPlan(parseItem(text), data, BROAD).stats.filter((s) => s.enabled && !s.hidden);
+    assert.deepEqual(on.map((s) => [s.tradeId, s.min]), [['sanctum.stat_1416455556', 10]]);
+  });
+
+  test("Prospero's Coin: margem de no máximo 2%, como o preset exato do EE2", () => {
+    const text = ['Item Class: Coin', 'Rarity: Magic', "Prospero's Coin - Test", '--------', 'Item Level: 81', '--------', '{ Prefix Modifier "x" (Tier: 2) — Life }', '+12(6-12) to maximum Life'].join('\n');
+    assert.equal(buildPlan(parseItem(text), data, BROAD).stats.find((s) => s.text.includes('maximum Life') && s.tag === 'explicit')?.min, 11);
+  });
+
+  test('unção em item que não muda mais entra ligada, como o EE2', () => {
+    const base = byName('items/breach-ring.txt').replace('--------\n{ Implicit', '--------\nAllocates Grit (enchant)\n--------\n{ Implicit');
+    for (const [label, on] of [['Corrupted', true], ['Mirrored', true], ['', false]]) {
+      const s = buildPlan(parseItem(base + (label ? '\n--------\n' + label : '')), data, BROAD).stats.find((x) => /^Allocates/.test(x.text));
+      assert.equal(s.enabled, on, label || 'ainda muda');
+    }
+  });
+
+  test("Ventor's Gamble com resistência total negativa: a soma entra com o mínimo negativo", () => {
+    const s = buildPlan(parseItem(byName('items/ventors-gamble-foil.txt')), data, BROAD).stats.find((x) => x.tradeId === 'pseudo.pseudo_total_elemental_resistance');
+    assert.deepEqual([s?.enabled, s?.value, s?.min, s?.text], [true, -29, -53, '-29% total Elemental Resistance']);
+  });
+
+  test('"less" duas vezes na mesma linha vira "more" nas duas', () => {
+    const text = ['Item Class: Body Armours', 'Rarity: Unique', 'Test', 'Falconer\'s Jacket', '--------', 'Item Level: 80', '--------', '{ Unique Modifier }', 'Alternating every 5 seconds:', 'Take 40% less Damage from Hits', 'Take 40% less Damage over time'].join('\n');
+    const p = buildPlan(parseItem(text), data, BROAD);
+    assert.deepEqual([p.unmatched, p.stats.find((s) => s.tradeId === 'explicit.stat_258955603')?.min], [[], -40]);
+  });
+
   test('joia histórica: procura pelo nome do verso, sem mínimo no número', () => {
     const text = ['Item Class: Jewels', 'Rarity: Unique', 'Undying Hate', 'Timeless Jewel', '--------', 'Item Level: 80', '--------', '{ Unique Modifier }', 'Glorifying the defilement of 23591(79-30977) souls in tribute to Ulaman', 'Passives in radius are Conquered by the Abyssals', 'Desecration makes this item unstable'].join('\n');
     for (const range of [EXACT, BROAD]) {

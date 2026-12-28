@@ -112,6 +112,12 @@ const core = await import('../renderer/src/web/map-check/session-core.ts');
   same(G.takeReading(target({ secs: 60 }), plus(T0 + MIN, 3, { trigger: 'open' }), start.base).gain, null, 'a leitura de abrir o jogo vira o começo');
   same(G.takeReading(target(), plus(T0 + MIN, 3, { league: 'M' }), start.base).base.snap.league, 'M', 'trocou de liga: começa de novo');
   same(G.takeReading(target({ gain: g }), plus(T0 + MIN, 3, { league: 'M' }), start.base), null, 'com ganho já contado, ele fica');
+  // Same, when none of the tabs set up had anything in it.
+  {
+    const from = snap(T0, [item('Vaal Orb', 3, 0.1)], { empty: ['Currency', 'Ritual'] });
+    const to = snap(T0 + MIN, [item('Vaal Orb', 3, 0.1), item('Divine Orb', 4, 1, 'Currency')], { tracked: true });
+    same(G.diffStash(from, to)?.map((i) => [i.name, i.qty]), [['Divine Orb', 4]], 'baú configurado que começou todo vazio conta');
+  }
   // Regression: a tab set up for the app that started empty stayed out of the gain for the whole session.
   {
     const own = (at, items, more) => snap(at, items, { tracked: true, ...more });

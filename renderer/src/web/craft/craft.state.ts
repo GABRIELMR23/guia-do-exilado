@@ -5,7 +5,7 @@ import { parseItem } from '../../parser/item-parser';
 import { CraftDataService, type Reveal } from './craft-data.service';
 import { canImport, importCandidates, importItem } from './craft-import';
 import { CURRENCIES, FLUXES, alloyMaterials, apply, boneMaterials, catalystMaterials, dataFor, defaultSockets, essenceMaterials, essenceType, isNarrow, isSmall, liquidMaterials, markMaterials, modText, rareCap, reforge, rollsRing, sacrificeMaterial, sideMax, socketMaterials, tierMap, tierOf, whyNot, withRingMods } from './craft-engine';
-import type { ApplyResult, CraftClassData, CraftItem, CraftMod, CraftRow, Material, Omen } from './craft-types';
+import type { ApplyResult, CraftClassData, CraftItem, CraftMod, Material, Omen } from './craft-types';
 
 export interface Step {
   item: CraftItem;

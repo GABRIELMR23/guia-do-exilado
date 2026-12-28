@@ -3,7 +3,7 @@ import { plainText } from '../background/plain-text';
 import { TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
 import { TrimmedIconDirective } from './trimmed-icon.directive';
-import { FLUXES, OMENS, essenceType, isLord, maxSockets } from './craft-engine';
+import { FLUXES, OMENS, essenceType, isLord, maxSockets, waitsReveal } from './craft-engine';
 import type { Material, Omen } from './craft-types';
 import { CraftState, Group } from './craft.state';
 
@@ -61,10 +61,16 @@ export class CraftMaterialsComponent {
     return t;
   });
 
+  // The saved tab may be one this class does not have.
+  protected readonly tab = computed(() => {
+    const saved = this.state.matTab();
+    return saved === 'all' || this.tabs().some((t) => t.id === saved) ? saved : 'currencies';
+  });
+
   // A search looks in every tab; otherwise only the chosen one ('all' shows them all).
   protected readonly sections = computed(() => {
     const q = plainText(this.state.matQuery().trim());
-    const tab = this.state.matTab();
+    const tab = this.tab();
     const usable = this.state.onlyUsable();
     const blocked = this.state.blocked();
     const hit = (n: string): boolean => !q || plainText(n).includes(q) || plainText(this.state.shown(n)).includes(q);
@@ -118,7 +124,7 @@ export class CraftMaterialsComponent {
       return;
     }
     const side = o.effect === 'sinistral' || o.effect === 'dextral';
-    this.state.omens.set([...cur.filter((x) => x.actions.some((a) => o.actions.includes(a)) && !(side && (x.effect === 'sinistral' || x.effect === 'dextral')) && !(isLord(o) && isLord(x))), o]);
+    this.state.omens.set([...cur.filter((x) => (waitsReveal(x) || waitsReveal(o) || x.actions.some((a) => o.actions.includes(a))) && !(side && (x.effect === 'sinistral' || x.effect === 'dextral')) && !(isLord(o) && isLord(x))), o]);
   }
 
   protected omenOn(o: Omen): boolean {

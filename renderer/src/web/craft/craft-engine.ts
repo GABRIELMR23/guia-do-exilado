@@ -1,10 +1,10 @@
 import type { Action, ApplyResult, CraftBase, CraftClassData, CraftItem, CraftMod, CraftRow, Material, Omen, Rarity } from './craft-types';
 import { ASTRID_FAM, INFLUENCE_RUNES, addRandom, aboveMinimum, clone, count, eligibleRows, essenceMax, fail, famsOf, fitsBase, fitsItem, genericText, hasSrc, held, isBound, keptOut, makeMod, modText, newUid, pickWeighted, poolOf, rangesOf, rareCap, removeOne, roll, rollValues, SERLE_FAM, sideBonus, sideFull, sideMax, slotOpen, sourceRows, totalMax, unrevealedMod, variantKey, variantOf } from './craft-core';
 import { VAAL, architect, sacrifice, sacrificeMaterial, vaal } from './craft-corrupt';
-import { applyMark, markMaterials, markRows, markTargets, reforge } from './craft-league';
+import { applyMark, markMaterials, markTargets, reforge } from './craft-league';
 import { addQuality, catalysedWeight, catalystMaterials, maxQuality } from './craft-quality';
 
-export { ASTRID_FAM, SERLE_FAM, catalystMaterials, essenceMax, genericText, isBound, markMaterials, markRows, markTargets, maxQuality, modText, newUid, poolOf, rareCap, reforge, sacrificeMaterial, sideBonus, sideMax, totalMax, unrevealedMod, variantOf };
+export { ASTRID_FAM, SERLE_FAM, catalystMaterials, essenceMax, genericText, isBound, markMaterials, markTargets, maxQuality, modText, newUid, poolOf, rareCap, reforge, sacrificeMaterial, sideBonus, sideMax, totalMax, unrevealedMod, variantOf };
 
 // PoE2 craft rules (patch 1.0). Pure functions.
 
@@ -240,6 +240,7 @@ const ABYSS_MARK_LEVEL = 0.4;
 // How often 1, 2 or 3 of the revealed options are Abyss-only: one for sure on a side that has them, 8% for each of the others.
 export const ABYSS_SHARE = [0.8464, 0.1472, 0.0064];
 const REVEAL_OPTIONS = 3;
+export const waitsReveal = (o: Omen): boolean => o.actions.includes('reveal');
 export const isLord = (o: Omen): boolean => ['kurgal', 'amanamu', 'ulaman'].includes(o.effect);
 
 export function whyNot(item: CraftItem, data: CraftClassData, mat: Material, omen: Omen[]): { key: string; params?: Record<string, string | number> } | null {
@@ -250,10 +251,13 @@ export function whyNot(item: CraftItem, data: CraftClassData, mat: Material, ome
 
 export function apply(src: CraftItem, data: CraftClassData, mat: Material, omens: Omen[], rnd: () => number = Math.random, target?: number): ApplyResult {
   if (src.destroyed) return fail('craft.err.destroyed');
-  if (src.lock === undefined || mat.action === 'lock') return use(src, data, mat, omens, rnd, target);
+  // Abyssal Echoes only acts on the reveal: until then it waits, spent by no currency.
+  const waiting = omens.filter(waitsReveal).map((o) => o.id);
+  const now = omens.filter((o) => !waitsReveal(o));
   // Hinekora's Lock: whatever comes next was decided when it was used, and it is gone after that.
   const { lock, ...free } = src;
-  return use(free, data, mat, omens, seeded(lock!), target);
+  const r = lock === undefined || mat.action === 'lock' ? use(src, data, mat, now, rnd, target) : use(free, data, mat, now, seeded(lock), target);
+  return r.ok && waiting.length ? { ...r, unspent: [...(r.unspent ?? []), ...waiting] } : r;
 }
 
 // Why a lord omen cannot work on these sides.

@@ -73,7 +73,10 @@ const sameTabs = (from: StashSnapshot, to: StashSnapshot): boolean => {
   return a.size === b.size && !without(a, b).size;
 };
 
-const setUpBetween = (from: StashSnapshot, to: StashSnapshot): boolean => from.league === to.league && from.account === to.account && !from.tracked && !!to.tracked;
+// Tabs set up for the app, even with nothing in any of them.
+const isSetUp = (s: StashSnapshot): boolean => !!s.tracked || !!s.empty?.length;
+
+const setUpBetween = (from: StashSnapshot, to: StashSnapshot): boolean => from.league === to.league && from.account === to.account && !isSetUp(from) && isSetUp(to);
 
 const byValue = (x: GainItem, y: GainItem): number => Math.abs(itemValue(y)) - Math.abs(itemValue(x)) || x.name.localeCompare(y.name);
 
@@ -87,7 +90,7 @@ function addItems(a: readonly GainItem[], b: readonly GainItem[]): GainItem[] {
 export function diffStash(from: StashSnapshot, to: StashSnapshot): GainItem[] | null {
   if (from.league !== to.league || from.account !== to.account) return null;
   // The tabs set up for the app are read whole, the others only in part: one kind next to the other would look like a gain.
-  if (!!from.tracked !== !!to.tracked) return null;
+  if (isSetUp(from) !== isSetUp(to)) return null;
   const after = tabsOf(to);
   const before = new Set([...tabsOf(from), ...(from.empty ?? []).filter((t) => after.has(t))]);
   const gone = without(before, after);

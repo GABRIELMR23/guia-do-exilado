@@ -531,6 +531,15 @@ test('osso em joia mostra um modificador do Abismo e completa com os normais', (
   }
 });
 
+test('Abyssal Echoes ligado antes do osso espera a revelação', () => {
+  const S = 'Rings';
+  let it = ok(apply(fresh(S), S, cur('alchemy')), 'alquimia');
+  it = { ...it, mods: it.mods.slice(0, 3) };
+  const r = apply(it, S, E.boneMaterials(load(S))[1], om('om-sin-necro', 'om-echoes'));
+  ok(r, 'osso com Echoes');
+  assert.ok(r.unspent.includes('om-echoes') && !r.unspent.includes('om-sin-necro'), 'só o Echoes fica guardado');
+});
+
 if (failed.length) {
   console.log(failed.join('\n'));
   console.log(`táticas de craft: ${failed.length} de ${passed + failed.length} falharam`);

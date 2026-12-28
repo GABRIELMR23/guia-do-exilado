@@ -48,7 +48,7 @@ export const HELP_PT: HelpSection[] = [
         items: [
           'O **X** da janela só esconde o app. Para fechar de vez, use **Sair** no ícone da bandeja, ao lado do relógio do Windows.',
           'Quando sai uma versão nova, o app baixa e instala quando você usa **Sair**. Se você só desligar o PC, ele instala na próxima vez que abrir.',
-          'Para escolher quando atualizar, vá em **Configurações → Versão** e marque **Só procurar atualizações**. Na versão portátil é sempre assim: o rodapé avisa e você clica em **Atualizar agora**.',
+          'Para escolher quando atualizar, vá em **Configurações → Versão** e marque **Só procurar atualizações**. Na versão portátil, e na instalada para todos os usuários do PC, é sempre assim: o rodapé avisa e você clica em **Atualizar agora**.',
           'Configurações, buscas salvas, builds e notas continuam depois de atualizar.',
         ],
       },
@@ -367,7 +367,7 @@ export const HELP_PT: HelpSection[] = [
         rows: [
           { hk: 'zoneLayouts', text: 'Mostra os layouts da área atual. Escolha o desenho igual ao seu minimapa.' },
           { hk: 'passiveTree', text: 'Mostra a árvore da sua build por cima da árvore do jogo. Verde é ponto novo, branco continua e vermelho sai.' },
-          { hk: 'stashPrices', text: 'Aperte com uma aba especial do baú aberta, como Moedas ou Essências, para ver o preço de cada item. Aperte de novo ou use Esc para fechar.' },
+          { hk: 'stashPrices', text: 'Aperte com uma aba especial do baú aberta, como Moedas ou Essências, para ver o preço de cada item. Aperte de novo para fechar.' },
           { hk: 'runeshape', text: 'Mostra as recompensas possíveis das runas, com o preço de cada uma.' },
         ],
       },
@@ -382,7 +382,7 @@ export const HELP_PT: HelpSection[] = [
       },
       {
         t: 'tip',
-        text: '**Dica:** em **Configurações → Geral e interface** você pode ligar ou desligar cada painel e mudar o tamanho, a posição e o visual.',
+        text: '**Dica:** em **Configurações → Geral e interface** você pode ligar ou desligar os painéis e, na maioria deles, mudar o tamanho, a posição e o visual.',
       },
     ],
   },
@@ -551,7 +551,7 @@ export const HELP_PT: HelpSection[] = [
       },
       {
         t: 'tip',
-        text: '**Dica:** a **Escala da interface** muda o tamanho da janela principal, e o **Tamanho geral dos overlays** muda todos os painéis do jogo de uma vez. Para mudar só um painel, arraste o cantinho de baixo dele; dois cliques voltam para 100%.',
+        text: '**Dica:** a **Escala da interface** muda o tamanho da janela principal, e o **Tamanho geral dos overlays** muda todos os painéis do jogo de uma vez. Quase todos os painéis também mudam sozinhos: arraste o cantinho de baixo; dois cliques voltam para 100%.',
       },
       { t: 'goto', label: 'Abrir Configurações', route: '/configuracoes' },
     ],

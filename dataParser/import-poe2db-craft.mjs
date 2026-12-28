@@ -361,7 +361,7 @@ const AUGMENT_SLOTS = {
   flail: [...MARTIAL, 'Flails', 'Flail'],
   axe1: [...MARTIAL, 'One Hand Axes', 'One Hand Axe'],
   mace1: [...MARTIAL, 'One Hand Maces', 'One Hand Mace'],
-  sword1: [...MARTIAL, 'One Hand Swords', 'One Hand Sword'],
+  sword1: [...MARTIAL, 'One Hand Swords', 'One Hand Sword', 'Sword'],
   spear: [...MARTIAL, 'Spears', 'Spear'],
   wand: [...CASTER, 'Wand', 'Wands'],
   sceptre: [...CASTER, 'Sceptres', 'Sceptre'],
@@ -373,9 +373,11 @@ const AUGMENT_SLOTS = {
   trap: [...MARTIAL, 'Traps', 'Trap'],
   axe2: [...MARTIAL, 'Two Hand Axes', 'Two Hand Axe'],
   mace2: [...MARTIAL, 'Two Hand Maces', 'Two Hand Mace'],
-  sword2: [...MARTIAL, 'Two Hand Swords', 'Two Hand Sword'],
-  shield: [...ARMOUR, 'Shield', 'Shields'],
-  buckler: [...ARMOUR, 'Buckler', 'Bucklers'],
+  sword2: [...MARTIAL, 'Two Hand Swords', 'Two Hand Sword', 'Sword'],
+  shield: [...ARMOUR, 'Shield', 'Shields', 'Other Shields'],
+  // The only one of the "shield" classes that parries.
+  Targes: [...ARMOUR, 'Shield', 'Shields', 'Parrying Shields'],
+  buckler: [...ARMOUR, 'Buckler', 'Bucklers', 'Shield', 'Shields', 'Parrying Shields'],
   focus: [...ARMOUR, 'Focus', 'Foci'],
   body: [...ARMOUR, 'Body Armour', 'Body Armours'],
   helmet: [...ARMOUR, 'Helmet', 'Helmets'],
@@ -411,8 +413,8 @@ async function augments() {
 const slotsOf = (line) => line.slice(0, line.indexOf(':')).split(/, | or | and /).map((s) => s.trim());
 const effectOf = (line) => line.slice(line.indexOf(':') + 1).trim();
 
-async function missingAugments(kind, have) {
-  const slots = AUGMENT_SLOTS[kind];
+async function missingAugments({ slug, kind }, have) {
+  const slots = AUGMENT_SLOTS[slug] ?? AUGMENT_SLOTS[kind];
   if (!slots) return [];
   const names = new Set(have.map((s) => s.name.en));
   const out = [];
@@ -625,7 +627,7 @@ async function build(cls) {
   const ess = zip([...(en.essence ?? []), ...(en.perfect_essence ?? [])], [...(br.essence ?? []), ...(br.perfect_essence ?? [])], 'essence');
   data.essences = ess.filter((r) => !r.alloy);
   data.alloys = ess.filter((r) => r.alloy);
-  data.sockets = [...data.sockets, ...(await missingAugments(cls.kind, data.sockets))];
+  data.sockets = [...data.sockets, ...(await missingAugments(cls, data.sockets))];
   addAugmentRules(data);
   if (cls.kind === 'wand' || cls.kind === 'staff') addSkillTags(data);
   for (const b of data.bases) b.img = await localImage(b.img);

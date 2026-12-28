@@ -48,7 +48,7 @@ export const HELP_EN: HelpSection[] = [
         items: [
           'The window **X** only hides the app. To quit, use **Quit** on the tray icon, next to the Windows clock.',
           'When a new version is out, the app downloads it and installs it when you use **Quit**. If you just turn the PC off, it installs the next time you open it.',
-          'To choose when to update, go to **Settings → Version** and pick **Only check for updates**. The portable version always works like that: the footer tells you and you click **Update now**.',
+          'To choose when to update, go to **Settings → Version** and pick **Only check for updates**. The portable version, and the one installed for all users of the PC, always work like that: the footer tells you and you click **Update now**.',
           'Settings, saved searches, builds and notes stay after updating.',
         ],
       },
@@ -367,7 +367,7 @@ export const HELP_EN: HelpSection[] = [
         rows: [
           { hk: 'zoneLayouts', text: 'Shows the layouts of the current area. Pick the one that matches your minimap.' },
           { hk: 'passiveTree', text: 'Shows your build tree on top of the game tree. Green is a new point, white stays and red goes away.' },
-          { hk: 'stashPrices', text: 'Press it with a special stash tab open, such as Currency or Essences, to see the price of each item. Press again or use Esc to close.' },
+          { hk: 'stashPrices', text: 'Press it with a special stash tab open, such as Currency or Essences, to see the price of each item. Press again to close.' },
           { hk: 'runeshape', text: 'Shows the possible rune rewards, with the price of each one.' },
         ],
       },
@@ -382,7 +382,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         t: 'tip',
-        text: '**Tip:** in **Settings → General & interface** you can turn each panel on or off and change its size, position and look.',
+        text: '**Tip:** in **Settings → General & interface** you can turn the panels on or off and, for most of them, change the size, position and look.',
       },
     ],
   },
@@ -551,7 +551,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         t: 'tip',
-        text: '**Tip:** **Interface scale** changes the size of the main window, and **General overlay size** changes every in-game panel at once. To change just one panel, drag its bottom corner; a double click brings back 100%.',
+        text: '**Tip:** **Interface scale** changes the size of the main window, and **General overlay size** changes every in-game panel at once. Most panels can also be changed one by one: drag the bottom corner; a double click brings back 100%.',
       },
       { t: 'goto', label: 'Open Settings', route: '/configuracoes' },
     ],
