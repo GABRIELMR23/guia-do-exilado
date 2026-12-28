@@ -8,6 +8,7 @@ import { demoCastlesCard, demoCastlesState, demoWarHistory } from '../castles/ca
 import { DEMO_TIP_EVENT, demoRequestItem, demoRequestsCard } from '../trade-requests/requests-demo';
 import { demoAuthorFilters } from '../lootfilter/lootfilter-author-demo';
 import { demoWhiteboardApi } from '../whiteboard/whiteboard-demo';
+import { demoContent } from '../submissions/content-demo';
 import { demoMe, demoReminders, demoRequests, demoServices } from '../services/services-demo';
 import { demoPatrimonyProgress, demoPatrimonyState } from '../patrimony/patrimony-demo';
 import { demoSetup } from '../patrimony/stash-setup-demo';
@@ -396,6 +397,13 @@ function browserFallback(): ExiladoBridge {
       // No tooltip window here: the card draws the box itself (requests-demo.ts).
       tip: (item, rowTop) => window.dispatchEvent(new CustomEvent(DEMO_TIP_EVENT, { detail: { item, rowTop } })),
     },
+
+    // --- slot: content ---
+    // Browser test: #/guias?demo=1&tab=queue (content-demo.ts).
+    content: demoContent(() => {
+      if (/[?&]demo=1/.test(location.hash)) sessionStorage.setItem('gde-content-demo', '1');
+      return sessionStorage.getItem('gde-content-demo') === '1';
+    }, appOnly),
 
     // --- slot: services ---
     // Browser test: #/servicos?demo=1 uses sample data (services-demo.ts).

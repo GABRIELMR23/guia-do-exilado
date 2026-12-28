@@ -50,6 +50,7 @@ const MAIN_WINDOW_ONLY = new Set([
   'log:pick', 'lootfilter:pick-folder', 'lootfilter:apply', 'lootfilter:fetch-update', 'anoints:search',
   'services:login', 'services:logout', 'services:add-link', 'services:remove-link', 'services:create', 'services:remove', 'services:renew',
   'services:request', 'services:vouch', 'services:reminder-dismiss', 'services:reminder-rate', 'update:install',
+  'content:home', 'content:queue', 'content:open', 'content:check', 'content:send', 'content:read-link', 'content:withdraw', 'content:take-down', 'content:return', 'content:approve',
 ]);
 
 // IPC only from the top frame of an app page (same rule as navigation); a few channels only from the main window.

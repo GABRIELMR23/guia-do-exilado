@@ -940,6 +940,9 @@ export interface ExiladoBridge {
   // --- slot: treq ---
   treq: ExiladoTradeRequestsApi;
 
+  // --- slot: content ---
+  content: ExiladoContentApi;
+
   // --- slot: services ---
   services: ExiladoServicesApi;
 
@@ -1530,6 +1533,202 @@ export interface ExiladoCastlesApi {
   openTab(): void;
 }
 
+// --- slot: content --- (guides and builds of creators: public list from GitHub; sending and approving through the Services Worker)
+export type ContentKind = 'guide' | 'build';
+export type ContentLanguage = 'pt-BR' | 'en';
+// Images are named by the SHA-256 of the file.
+export type ContentBlock =
+  | { t: 'p' | 'h'; text: string }
+  | { t: 'callout'; kind: 'good' | 'bad' | 'info' | 'warn'; text: string }
+  | { t: 'table'; head: string[]; rows: string[][] }
+  // patternPt: '' = there is no search in Portuguese yet.
+  | { t: 'code'; label: string; pattern: string; patternPt?: string; note?: string }
+  | { t: 'image'; src: string; alt?: string; caption?: string }
+  | { t: 'links'; items: { label: string; url: string }[] }
+  | { t: 'video'; url: string; title: string; thumb?: string; meta?: string; label?: string }
+  // Not offered by the editor; it keeps the ones a guide already has.
+  | { t: 'rarity'; items: { cls: ContentRarity; name: string; desc: string }[] }
+  | { t: 'cur'; items: { cur: string; name: string; desc: string }[] }
+  | { t: 'flow'; before: ContentItemCard; cur: string; curName: string; after: ContentItemCard; note: string }
+  | { t: 'tree' }
+  | { t: 'goto'; label: string; route: string };
+export type ContentRarity = 'normal' | 'magic' | 'rare' | 'unique';
+export interface ContentItemCard {
+  name: string;
+  rarity: ContentRarity;
+  mods: string[];
+  empty?: string;
+}
+export interface ContentChapter {
+  id?: string;
+  title: string;
+  intro?: string;
+  blocks: ContentBlock[];
+}
+// Only the author of the app sends this: a fixed address, the place in the list and another person's credit.
+export interface ContentOwn {
+  id: string;
+  order: number;
+  by: { id: string; name: string; twitch: string; youtube: string; mobalytics: string; maxroll: string };
+}
+export interface GuideText {
+  title: string;
+  desc: string;
+  about: ContentBlock[];
+  chapters: ContentChapter[];
+}
+export interface GuideContent extends GuideText {
+  kind: 'guide';
+  lang: ContentLanguage;
+  category: string;
+  level: string;
+  cover: string;
+  // The same guide in the other language.
+  other?: GuideText;
+  own?: ContentOwn & { readMin: number };
+}
+export interface BuildDetails {
+  league?: string;
+  playstyle?: string;
+  damage?: string;
+  difficulty?: string;
+}
+export interface BuildContent {
+  kind: 'build';
+  lang: ContentLanguage;
+  name: string;
+  class: string;
+  ascendancy: string;
+  skill: string;
+  summary: string;
+  purposes: string[];
+  links: { url: string; type?: string; label?: string; labelOther?: string }[];
+  other?: { summary: string; difficulty?: string };
+  own?: ContentOwn & BuildDetails & { languages: ContentLanguage[] };
+}
+export type Content = GuideContent | BuildContent;
+
+export interface PublicCreator {
+  id: string;
+  name: string;
+  twitch: string;
+  youtube: string;
+  mobalytics: string;
+  maxroll: string;
+  partner: boolean;
+}
+export interface PublicGuide {
+  id: string;
+  creator: string;
+  lang: ContentLanguage;
+  at: number;
+  title: string;
+  category: string;
+  level: string;
+  desc: string;
+  cover: string;
+  readMin: number;
+  chapters: string[];
+  hash: string;
+  other?: { title: string; desc: string; chapters: string[] };
+  order?: number;
+}
+export interface PublicBuild extends Omit<BuildContent, 'kind'> {
+  id: string;
+  creator: string;
+  at: number;
+}
+export interface PublicContent {
+  // false: this copy of the app has no key to check the content with.
+  enabled: boolean;
+  // The list is the last one saved on this computer.
+  offline: boolean;
+  // When it was last read from GitHub; 0 = not since the app was opened.
+  readAt: number;
+  creators: PublicCreator[];
+  // Taken down by the author: the copy inside the app does not show either.
+  gone: string[];
+  guides: PublicGuide[];
+  builds: PublicBuild[];
+}
+
+// clear: nothing waiting (what is on the air is the last version).
+export type SubmissionState = 'pending' | 'returned' | 'clear';
+export interface Submission {
+  id: number;
+  kind: ContentKind;
+  title: string;
+  state: SubmissionState;
+  // Of the version sent: approving says which one was read.
+  hash: string;
+  note: string;
+  live: boolean;
+  liveAt: number | null;
+  updatedAt: number;
+}
+export interface SubmissionsHome {
+  role: 'owner' | 'partner' | 'community' | 'none';
+  name: string;
+  items: Submission[];
+  // Owner only: how many wait for approval.
+  waiting: number;
+}
+export interface QueuedSubmission extends Submission {
+  message: string;
+  // Until when the confirmation on Discord is worth; 0 = not asked.
+  askedUntil: number;
+  by: { name: string; discord: string; partner: boolean; since: number; published: number };
+}
+export interface LiveSubmission {
+  id: number;
+  kind: ContentKind;
+  title: string;
+  liveAt: number;
+  by: string;
+}
+export interface OpenedSubmission {
+  item: Submission & { message: string };
+  body: Content;
+  // The version on the air, when this one is different.
+  live: Content | null;
+  images: { hash: string; data: string }[];
+}
+export interface SubmissionDraft {
+  // null = new.
+  id: number | null;
+  body: Content;
+  // WebP in base64.
+  images: { hash: string; data: string }[];
+  message: string;
+}
+export interface BuildLinkInfo {
+  url: string;
+  name: string;
+  className: string;
+  ascendancy: string;
+}
+
+export interface ExiladoContentApi {
+  list(force?: boolean): Promise<ServicesReply<PublicContent>>;
+  // null: not in the repository any more (changed or taken down).
+  guide(hash: string): Promise<ServicesReply<GuideContent | null>>;
+  // data URL.
+  image(hash: string): Promise<ServicesReply<string | null>>;
+  home(): Promise<ServicesReply<SubmissionsHome>>;
+  queue(): Promise<ServicesReply<{ items: QueuedSubmission[]; live: LiveSubmission[] }>>;
+  open(id: number): Promise<ServicesReply<OpenedSubmission>>;
+  // '' = ready to send; else the first field to fix ("title", "block:2:5"...).
+  check(body: Content): Promise<string>;
+  send(draft: SubmissionDraft): Promise<ServicesReply<{ id: number }>>;
+  readLink(url: string): Promise<ServicesReply<BuildLinkInfo>>;
+  withdraw(id: number): Promise<ServicesReply<true>>;
+  // late: it left the list, but GitHub did not answer and the players still see it.
+  takeDown(id: number): Promise<ServicesReply<{ late: boolean }>>;
+  giveBack(id: number, hash: string, note: string): Promise<ServicesReply<true>>;
+  // Only asks: publishing needs the owner's click on Discord.
+  approve(id: number, hash: string): Promise<ServicesReply<{ until: number }>>;
+}
+
 // --- slot: services --- (tab /servicos: community services and bulk market; data from the Services Worker, sign-in with Discord)
 // service = a carry/help offer; sell = items in bulk, priced per unit.
 export type ServiceKind = 'service' | 'sell';
@@ -1558,7 +1757,13 @@ export type ServicesErrorCode =
   | 'focus'
   | 'busy'
   | 'failed'
-  | 'cancelled';
+  | 'cancelled'
+  | 'closed'
+  | 'owner'
+  | 'changed'
+  | 'full_content'
+  | 'discord'
+  | 'link';
 // error: friendly text, already in the interface language.
 export type ServicesReply<T> = { ok: true; data: T } | { ok: false; code: ServicesErrorCode; error: string };
 

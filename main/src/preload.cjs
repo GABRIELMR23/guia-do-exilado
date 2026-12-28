@@ -292,6 +292,23 @@ contextBridge.exposeInMainWorld('exilado', {
     tip: (item, rowTop) => ipcRenderer.send('treq:tip', item ?? null, Number(rowTop) || 0),
   },
 
+  // --- slot: content ---
+  content: {
+    list: (force) => ipcRenderer.invoke('content:list', force === true),
+    guide: (hash) => ipcRenderer.invoke('content:guide', String(hash ?? '')),
+    image: (hash) => ipcRenderer.invoke('content:image', String(hash ?? '')),
+    home: () => ipcRenderer.invoke('content:home'),
+    queue: () => ipcRenderer.invoke('content:queue'),
+    open: (id) => ipcRenderer.invoke('content:open', Number(id)),
+    check: (body) => ipcRenderer.invoke('content:check', body),
+    send: (draft) => ipcRenderer.invoke('content:send', draft),
+    readLink: (url) => ipcRenderer.invoke('content:read-link', String(url ?? '')),
+    withdraw: (id) => ipcRenderer.invoke('content:withdraw', Number(id)),
+    takeDown: (id) => ipcRenderer.invoke('content:take-down', Number(id)),
+    giveBack: (id, hash, note) => ipcRenderer.invoke('content:return', Number(id), String(hash ?? ''), String(note ?? '')),
+    approve: (id, hash) => ipcRenderer.invoke('content:approve', Number(id), String(hash ?? '')),
+  },
+
   // --- slot: services ---
   services: {
     list: (league, kind, force) => ipcRenderer.invoke('services:list', String(league ?? ''), String(kind ?? ''), force === true),
