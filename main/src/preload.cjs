@@ -267,6 +267,7 @@ contextBridge.exposeInMainWorld('exilado', {
     state: () => ipcRenderer.invoke('castles:state'),
     refresh: () => ipcRenderer.invoke('castles:refresh'),
     setLeague: (league) => ipcRenderer.invoke('castles:set-league', String(league ?? '')),
+    war: (league, force) => ipcRenderer.invoke('castles:war', String(league ?? ''), force === true),
     watch: (on) => ipcRenderer.send('castles:watch', !!on),
     onState: on('castles:state'),
     onCard: on('castles:card'),

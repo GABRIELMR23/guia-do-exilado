@@ -450,14 +450,16 @@ export const HELP_PT: HelpSection[] = [
       {
         t: 'list',
         items: [
-          '**Placar**: quantos castelos cada facção tem, a parte do atlas e quanto mudou hoje.',
-          '**Ranking e conquistas**: os jogadores com mais castelos e os castelos que trocaram de dono desde que você abriu o app.',
-          '**Mapa da guerra**: cada castelo com o emblema da facção. O tracejado dourado marca a fronteira entre facções.',
+          '**Placar**: quantos castelos cada facção tem, quantos tomou hoje e o poder médio deles.',
+          '**Mapa**: as terras de cada facção e os castelos. O anel em volta do castelo é o poder que ele ainda tem, e o tracejado laranja liga castelos inimigos. Clique num castelo para ver o dono, o poder e quanto ele ganha ou perde por hora.',
+          '**Melhor alvo**: o castelo inimigo mais fácil de tomar perto da facção que você escolher.',
+          '**Diário, ranking e listas**: o que mudou nas últimas 24 h, quem tem mais castelos, os mais antigos, os mais protegidos e os mais fracos.',
+          '**Relatório da guerra**: como a guerra andou em 24 horas, 7 dias ou na liga toda. Aperte **Rever a guerra** para ver o mapa mudando.',
         ],
       },
       {
         t: 'p',
-        text: 'Digite a sua conta (**Nome#1234**) para ver os seus castelos em destaque: brilho dourado e coroa nos seus, brilho vermelho e um triângulo de perigo nos que estão sob ataque.',
+        text: 'Digite a sua conta (**Nome#1234**) para ver os seus castelos no mapa: anel dourado nos seus e anel vermelho nos que estão sob ataque.',
       },
       {
         t: 'tip',

@@ -4,7 +4,7 @@ import type { AppConfig } from './models';
 import type { FollowBuild } from '../../../../ipc/models';
 import { demoFollowBuild } from '../builds/follow/follow-demo';
 import { demoLiveCard, demoLiveState } from '../live-search/live-demo';
-import { demoCastlesCard, demoCastlesState } from '../castles/castles-demo';
+import { demoCastlesCard, demoCastlesState, demoWarHistory } from '../castles/castles-demo';
 import { DEMO_TIP_EVENT, demoRequestItem, demoRequestsCard } from '../trade-requests/requests-demo';
 import { demoAuthorFilters } from '../lootfilter/lootfilter-author-demo';
 import { demoWhiteboardApi } from '../whiteboard/whiteboard-demo';
@@ -357,12 +357,13 @@ function browserFallback(): ExiladoBridge {
     // Browser test: #/castelos?demo=1 and #/castles-card?demo=1 use sample data (castles-demo.ts).
     castles: ((): ExiladoBridge['castles'] => {
       const demo = () => /[?&]demo=1/.test(location.hash);
-      const none = { status: 'no-war' as const, league: '', leagues: [], updatedAt: '', fetchedAt: 0, nextAt: 0, readyAt: 0, castles: [], events: [], dayStart: null, account: '' };
+      const none = { status: 'no-war' as const, league: '', leagues: [], updatedAt: '', fetchedAt: 0, nextAt: 0, readyAt: 0, castles: [], destroyed: [], events: [], dayStart: null, account: '' };
       const state = async () => (demo() ? demoCastlesState() : none);
       return {
         state,
         refresh: state,
         setLeague: async (league) => ({ ...(await state()), league }),
+        war: async (league) => (demo() ? { status: 'ok', history: { ...demoWarHistory(), league } } : { status: 'none', history: null }),
         watch: () => {},
         onState: noop,
         onCard: (cb) => {

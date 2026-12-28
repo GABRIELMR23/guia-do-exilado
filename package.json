@@ -33,6 +33,7 @@
     "test:travel": "node --no-warnings scripts/test-hideout-travel.mjs",
     "test:live": "node --no-warnings scripts/test-live-search.mjs",
     "test:castles": "node --no-warnings scripts/test-castles.mjs",
+    "test:castles-war": "node --no-warnings scripts/test-castles-war.mjs",
     "test:patrimony": "node --no-warnings scripts/test-patrimony.mjs",
     "test:patrimony-view": "node --no-warnings scripts/test-patrimony-view.mjs",
     "test:tracked-stash": "node --no-warnings scripts/test-tracked-stash.mjs",

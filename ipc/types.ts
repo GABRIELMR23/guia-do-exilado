@@ -1389,6 +1389,8 @@ export type CastlesStatus = 'idle' | 'loading' | 'ok' | 'no-war' | 'error';
 export interface Castle {
   // Official index: adjacent lists use it, and the API skips some numbers (79 was missing on 17/12/2026).
   index: number;
+  // Official name, '' while it is not known (the API does not send it).
+  name: string;
   x: number;
   y: number;
   // ISO 8601 UTC.
@@ -1405,13 +1407,13 @@ export interface Castle {
   bloodMoon: boolean;
 }
 
-export type CastleEventKind = 'captured' | 'lost' | 'attacked';
+export type CastleEventKind = 'captured' | 'lost' | 'attacked' | 'destroyed';
 
 export interface CastleEvent {
   at: number;
   kind: CastleEventKind;
   index: number;
-  // New owner's faction (attacked: the current owner).
+  // New owner's faction (attacked: the current owner; destroyed: the last one).
   faction: CastleFaction;
   previousFaction?: CastleFaction;
   account: string;
@@ -1432,6 +1434,8 @@ export interface CastlesState {
   // When the Update button works again (0 = now).
   readyAt: number;
   castles: Castle[];
+  // Out of the war: nobody holds them.
+  destroyed: { index: number; name: string; x: number; y: number }[];
   // Newest first; only what the app saw (since it opened, plus today's saved history).
   events: CastleEvent[];
   // Castles per faction at the start of the local day (for "+3 today"); null before the first day snapshot.
@@ -1443,11 +1447,27 @@ export interface CastlesState {
   error?: string;
 }
 
+// Who held each castle when the history began and every new owner since then. faction null = destroyed. Times in ms.
+export interface CastleWarHistory {
+  league: string;
+  start: number;
+  updated: number;
+  places: { index: number; x: number; y: number }[];
+  base: { index: number; faction: CastleFaction | null; account: string; captured: number }[];
+  changes: { at: number; index: number; faction: CastleFaction | null; account: string }[];
+}
+
+// none = no history saved for this league yet; error = could not read now (history = the last good one, if any).
+export interface CastleWarReply {
+  status: 'ok' | 'none' | 'error';
+  history: CastleWarHistory | null;
+}
+
 export interface CastlesCardState {
   status: CastlesStatus;
   counts: Record<CastleFaction, number>;
   account: string;
-  mine: { index: number; faction: CastleFaction; underAttack: boolean; safe: boolean }[];
+  mine: { index: number; name: string; faction: CastleFaction; underAttack: boolean; safe: boolean }[];
 }
 
 // --- slot: treq --- (trade requests read from the Client.txt: card #/trade-requests-card)
@@ -1495,6 +1515,8 @@ export interface ExiladoCastlesApi {
   // Button "update now": still never more than once a minute.
   refresh(): Promise<CastlesState>;
   setLeague(league: string): Promise<CastlesState>;
+  // War report: read when it opens, or with force on Refresh (at most once a minute).
+  war(league: string, force?: boolean): Promise<CastleWarReply>;
   // The tab is open (true) or closed (false): checks only run while something needs them.
   watch(on: boolean): void;
   onState(cb: (state: CastlesState) => void): Unsub;

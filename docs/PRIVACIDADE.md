@@ -10,7 +10,7 @@ O Guia do Exilado não coleta nem envia dados pessoais. Não tem telemetria nem 
   e só aparece o que você deixou público. O resultado fica só no seu computador. O Stash Tracker lê as mesmas abas quando você clica em Atualizar ou termina de configurar os baús. Para desligar a leitura sozinha: Mapas e sessões → três pontinhos → Ler o baú sozinho.
 - **Site público de preços da comunidade:** preços da aba Economia e do price check.
 - **Sites de builds:** só quando você importa ou segue uma build.
-- **GitHub:** procurar e baixar atualizações (dá para desligar em Configurações → Versão).
+- **GitHub:** procurar e baixar atualizações (dá para desligar em Configurações → Versão) e ler o histórico da guerra dos castelos, só quando você abre o Relatório da guerra. Nada é enviado além do nome da liga.
 - **Status da live:** a cada 3 minutos o app pergunta a um servidor de status se o canal está ao vivo. O pedido não leva nenhum dado seu.
 - **Serviços do Discord (só se você usar a aba Serviços):** veja a seção abaixo.
 
@@ -36,7 +36,7 @@ Guia do Exilado does not collect or send personal data. No telemetry or ads. Sig
   and only what you made public shows up. The result stays only on your computer. The Stash Tracker reads the same tabs when you click Update or finish setting up the stashes. To turn off the automatic reading: Maps and sessions → three dots → Read the stash on its own.
 - **Public community price site:** prices for the Economy tab and the price check.
 - **Build sites:** only when you import or follow a build.
-- **GitHub:** checking for and downloading updates (can be turned off in Settings → Version).
+- **GitHub:** checking for and downloading updates (can be turned off in Settings → Version), and reading the castle war history, only when you open the War report. Nothing is sent beyond the league name.
 - **Live status:** every 3 minutes the app asks a status server whether the channel is live. The request carries none of your data.
 - **Services sign-in with Discord (only if you use the Services tab):** see the section below.
 

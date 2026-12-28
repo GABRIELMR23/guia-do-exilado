@@ -450,14 +450,16 @@ export const HELP_EN: HelpSection[] = [
       {
         t: 'list',
         items: [
-          '**Scoreboard**: how many castles each faction holds, its share of the atlas and how much it changed today.',
-          '**Ranking and conquests**: the players with the most castles and the castles that changed hands since you opened the app.',
-          '**War map**: every castle with its faction emblem. The dashed gold line marks the border between factions.',
+          '**Scoreboard**: how many castles each faction holds, how many it took today and their average power.',
+          '**Map**: the land of each faction and its castles. The ring around a castle is the power it still has, and the dashed orange line links enemy castles. Click a castle to see its owner, its power and how much it gains or loses per hour.',
+          '**Best target**: the easiest enemy castle to take near the faction you pick.',
+          '**Journal, ranking and lists**: what changed in the last 24 h, who holds the most castles, the longest held, the most protected and the weakest.',
+          '**War report**: how the war went in 24 hours, 7 days or the whole league. Press **Replay the war** to watch the map change.',
         ],
       },
       {
         t: 'p',
-        text: 'Type your account (**Name#1234**) to see your castles highlighted: gold glow and a crown on yours, red glow and a danger triangle on the ones under attack.',
+        text: 'Type your account (**Name#1234**) to see your castles on the map: a gold ring on yours and a red ring on the ones under attack.',
       },
       {
         t: 'tip',
