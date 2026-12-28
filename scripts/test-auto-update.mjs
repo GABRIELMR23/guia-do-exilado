@@ -162,6 +162,7 @@ for (const [name, opts, state, downloads] of [
   await up.tick();
   up.installOnQuit();
   same([up.status.state, asked.filter((u) => u.endsWith('.exe')).length, spawned.length], [state, downloads, 0], `${name}: nada é baixado nem instalado sozinho`);
+  same(!!up.status.byHand, opts.perUser === false || opts.key === '', `${name}: a tela sabe se é preciso clicar`);
 }
 for (const [name, sig] of [
   ['de outra chave', sign('0.15.0', thief)],

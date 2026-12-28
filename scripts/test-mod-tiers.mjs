@@ -345,7 +345,7 @@ for (const t of ['Skill Leve1 20: Grim Pillars', 'Skill LeveI 20: Grim Pillars',
 same(readGem('Support: Scouring Flarne'), { name: 'Scouring Flame', level: null }, 'gema: suporte, com letra trocada');
 same(readGem('5 & Support: Scouring Flame'), { name: 'Scouring Flame', level: null }, 'gema: suporte com o número do retrato na frente');
 same(readGem('Skill: Powered by Verisium').level, null, 'gema: skill sem nível');
-for (const t of ['1x Uncut Skill Gem (Level 19)', 'Ix Divine Orb', 'Verisium Pile', 'Support: Nothing Like This', 'Skill Level 99: Grim Pillars', 'Skill Level ZO: Grim Pillars', 'Skill Leve 20: Grim Pillars', 'Skill 20: Grim Pillars', '2x Healing Runes']) same(readGem(t), null, `gema: "${t}" não é`);
+for (const t of ['1x Uncut Skill Gem (Level 19)', 'Ix Divine Orb', 'Verisium Pile', 'Support: Nothing Like This', 'Skill Level 99: Grim Pillars', 'Skill Level ZO: Grim Pillars', 'Skill Level 2O: Grim Pillars', 'Skill Level 1l: Grim Pillars', 'Skill Level 1 9: Grim Pillars', 'Skill Leve 20: Grim Pillars', 'Skill 20: Grim Pillars', '2x Healing Runes']) same(readGem(t), null, `gema: "${t}" não é`);
 for (const t of ['Habilidade Nível 20: Pilares Funestos', 'Habilidade de Nivel 20: Pilares Funestos', 'Pilares Funestos (Nível 20)', 'PILARES FUNESTOS Nível 20']) same(readGem(t, gemPt), { name: 'Grim Pillars', level: 20 }, `gema em português: ${t}`);
 same(readGem('Reforço: Chama do Expurgo', gemPt), { name: 'Scouring Flame', level: null }, 'gema em português: suporte');
 same(readGem('Reforço: Runas Curativas', gemPt)?.name, 'Healing Runes', 'gema em português: não confunde com as outras Runas');

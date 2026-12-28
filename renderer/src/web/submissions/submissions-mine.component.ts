@@ -23,19 +23,22 @@ const ARM_MS = 4000;
             <app-icon name="chat" [size]="16" /> {{ (store.busy() === 'login' ? 'content.login.busy' : 'content.login.go') | t }}
           </button>
         </section>
-      } @else if (store.error(); as err) {
-        <p class="empty" role="alert">{{ err }}</p>
-      } @else if (!store.home()) {
+      } @else if (store.error() && !local().length && !rows().length) {
+        <p class="empty" role="alert">{{ store.error() }}</p>
+      } @else if (!store.home() && !store.error()) {
         <p class="empty" role="status">{{ 'content.loading' | t }}</p>
-      } @else if (!store.canSend() && !rows().length) {
+      } @else if (store.home() && !store.canSend() && !rows().length) {
         <section class="box gate">
           <h3>{{ 'content.closed.title' | t }}</h3>
           <p>{{ 'content.closed.text' | t }}</p>
         </section>
       } @else {
-        @if (newDraft() || rows().length) {
+        @if (store.error(); as err) {
+          <p class="empty" role="alert">{{ err }}</p>
+        }
+        @if (local().length || rows().length) {
           <div class="list">
-            @if (newDraft(); as d) {
+            @for (d of local(); track d.key) {
               <div class="ln">
                 <div class="what">
                   <h4>{{ nameOf(d.body) || ('content.untitled' | t) }}</h4>
@@ -58,13 +61,13 @@ const ARM_MS = 4000;
                   @if (s.state === 'returned' && s.note) {
                     <p class="why">{{ s.note }}</p>
                   } @else {
-                    <p>{{ (s.state === 'clear' ? 'content.d.live' : 'content.d.sent') | t: { d: date(s.state === 'clear' ? s.liveAt : s.updatedAt) } }}</p>
+                    <p>{{ (s.state === 'clear' ? 'content.d.live' : isDown(s) ? 'content.d.down' : 'content.d.sent') | t: { d: date(s.state === 'clear' ? s.liveAt : s.updatedAt) } }}</p>
                   }
                 </div>
                 @if (s.live && s.state !== 'clear') {
                   <span class="st live">{{ 'content.s.live' | t }}</span>
                 }
-                <span class="st" [class]="'st ' + (s.state === 'clear' ? 'live' : s.state)">{{ 'content.s.' + (s.state === 'clear' ? 'live' : s.state) | t }}</span>
+                <span class="st" [class]="'st ' + (s.state === 'clear' ? 'live' : s.state)">{{ 'content.s.' + (s.state === 'clear' ? 'live' : isDown(s) ? 'down' : s.state) | t }}</span>
                 <div class="row">
                   @if (store.canSend()) {
                     <button type="button" class="btn sm" [disabled]="!!store.busy()" [attr.aria-busy]="store.busy() === 'edit:' + s.id || null" (click)="store.edit(s)">
@@ -99,10 +102,16 @@ export class SubmissionsMineComponent {
   readonly kind = input.required<ContentKind>();
 
   protected readonly rows = computed(() => (this.store.home()?.items ?? []).filter((s) => s.kind === this.kind()));
-  protected readonly newDraft = computed(() => this.store.drafts().find((d) => d.key === this.kind()) ?? null);
+  // Drafts with no line of their own: a new one, or of something that is not on the server (or the server did not answer).
+  protected readonly local = computed(() => this.store.drafts().filter((d) => d.body.kind === this.kind() && !this.rows().some((s) => s.id === d.id)));
   // Changes to this one that were written and not sent.
   protected draftOf(s: Submission): SavedDraft | undefined {
     return this.store.drafts().find((d) => d.key === draftKey(s.kind, s.id));
+  }
+
+  // Giving something back always comes with a note, so without one it was taken off the air.
+  protected isDown(s: Submission): boolean {
+    return s.state === 'returned' && !s.note;
   }
 
   // First click asks "Sure?"; the second one does it.

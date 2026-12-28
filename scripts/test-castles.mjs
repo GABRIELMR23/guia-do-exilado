@@ -400,6 +400,11 @@ await test('amigo seguido perdeu castelo', () => {
   const lost = followedLosses(before, after, ['lobo#4004', 'Tala#3003']);
   assert.deepEqual(lost.map((a) => [a.index, a.account, a.faction]), [[1, 'lobo#4004', 'Karui']]);
   assert.deepEqual(followedLosses(before, after, []), []);
+  const gone = followedLosses(before, before.filter((c) => c.account !== 'lobo#4004'), ['lobo#4004'], '', before.filter((c) => c.account === 'lobo#4004').map((c) => ({ index: c.index })));
+  assert.deepEqual(gone.map((a) => [a.account, a.faction]), before.filter((c) => c.account === 'lobo#4004').map(() => ['lobo#4004', null]), 'castelo do amigo destruído');
+  const once = new NotifyOnce();
+  const fall = (at) => pickAlerts(followedLosses(before, [], ['lobo#4004'], '', [{ index: 1 }], at), 'friend', {}, once).length;
+  assert.deepEqual([fall(1), fall(1), fall(2)], [1, 0, 1], 'o mesmo número em outra liga avisa de novo');
   // Following yourself must not add a second alert on top of the own-castle "lost" one.
   assert.deepEqual(followedLosses(before, after, ['lobo#4004', 'Tala#3003'], 'LOBO#4004'), []);
   assert.equal(pickAlerts(lost, 'friend', { notifyLost: false }, new NotifyOnce()).length, 0);

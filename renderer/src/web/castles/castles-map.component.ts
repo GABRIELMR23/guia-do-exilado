@@ -86,7 +86,7 @@ export class CastlesMapComponent {
     return FACTIONS.map((f) => ({ id: f.id, color: f.paint, d: paths.get(f.id) ?? '' }));
   });
 
-  private readonly matches = computed(() => new Set(findCastles(this.svc.castles(), this.svc.query()).map((c) => c.index)));
+  private readonly matches = computed(() => new Set(findCastles<{ index: number; name: string; account?: string }>([...this.svc.castles(), ...this.svc.destroyed()], this.svc.query()).map((c) => c.index)));
   protected readonly matchCount = computed(() => (this.svc.query().trim() ? this.matches().size : -1));
 
   protected readonly nodes = computed<MapNode[]>(() => {

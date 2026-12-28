@@ -23,6 +23,8 @@ export type SubmissionsView = 'list' | 'mine' | 'queue' | 'edit';
 const OWNER_KEY = 'gde.content.owner';
 const SAVE_MS = 600;
 const NOTE_MS = 8000;
+// The server lists at most this many.
+const LISTED = 100;
 
 const loadOwner = (): boolean => {
   try {
@@ -168,7 +170,12 @@ export class SubmissionsStore {
   }
 
   resume(d: SavedDraft): void {
-    this.show(d.body.kind, this.savedOf(d.key) ?? d);
+    const now = this.savedOf(d.key) ?? d;
+    const { kind } = d.body;
+    const home = this.home();
+    // What it changed was deleted elsewhere: it can only go as a new one.
+    const orphan = now.id !== null && !!home && home.items.length < LISTED && !home.items.some((i) => i.id === now.id);
+    this.show(kind, orphan ? { ...now, id: null } : now);
   }
 
   private show(kind: ContentKind, d: SavedDraft): void {

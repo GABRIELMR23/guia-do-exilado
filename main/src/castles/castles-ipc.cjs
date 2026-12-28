@@ -102,6 +102,7 @@ function notifyNear(a) {
 }
 
 function notifyFriend(a) {
+  if (!a.faction) return show(tr(`${a.account} perdeu um castelo`, `${a.account} lost a castle`), tr(`${theCastle(a.index)} foi destruído.`, `${theCastle(a.index)} was destroyed.`));
   show(tr(`${a.account} perdeu um castelo`, `${a.account} lost a castle`), tr(`${theCastle(a.index)} agora é dos ${a.faction}.`, `${theCastle(a.index)} now belongs to the ${a.faction}.`));
 }
 

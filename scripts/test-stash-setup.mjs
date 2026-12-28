@@ -27,7 +27,10 @@ function player({ saved = null, listed = ALL, answers = null, error = null, slow
       return { listed: stashes.filter((n) => now.includes(n)), error: p.partial ?? null };
     },
     sleep: async (ms) => void p.waits.push(ms),
-    copy: (text) => void p.copied.push(text),
+    copy: async (text) => {
+      if (p.held) throw new Error('clipboard busy');
+      p.copied.push(text);
+    },
     save: (s) => (p.saved = structuredClone(s)),
     onChange: () => {
       p.changes++;
@@ -47,10 +50,19 @@ const times = (n, action) => Array.from({ length: n }, () => action);
   p.act('next');
   same([p.view().index, p.changes], [0, 0], 'fechado: nada anda');
   p.setup.open();
-  p.act('copy');
+  p.held = true;
+  await p.act('copy');
+  same(p.view().copied, false, 'área de transferência presa: não diz que copiou');
+  p.held = false;
+  await p.act('copy');
   same([p.copied, p.view().copied, p.view().stashes[0]], [['~price 99 waystone-1'], true, { name: 'Abyss', code: '~price 99 waystone-1', status: '' }], 'copia o nome do baú da vez');
   p.act('next');
   same([p.view().index, p.view().copied], [1, false], 'próximo baú começa sem copiar');
+  const late = p.act('copy');
+  p.act('next');
+  await late;
+  same([p.view().index, p.view().copied], [2, false], 'a cópia que termina depois não marca o baú seguinte');
+  p.act('prev');
   p.act('prev', 'prev');
   same(p.view().index, 0, 'voltar para no primeiro');
   p.act('check', 'done', 'fix');

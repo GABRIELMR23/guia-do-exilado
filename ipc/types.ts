@@ -22,6 +22,8 @@ export interface UpdateStatus {
   state: 'idle' | 'checking' | 'available' | 'none' | 'downloading' | 'ready' | 'installing' | 'error';
   current: string;
   kind: 'installed' | 'portable' | 'dev';
+  // Installed for every user of the PC: never updates by itself.
+  byHand?: boolean;
   latest?: string;
   url?: string;
   notes?: string;
@@ -1938,6 +1940,8 @@ export interface StashSnapshot {
   exPerDiv: number;
   // Had tabs set up for the app.
   tracked?: boolean;
+  // Of those, the known ones with nothing in them.
+  empty?: string[];
   // The stash has more items than one reading reaches.
   approx: boolean;
   items: StashItem[];

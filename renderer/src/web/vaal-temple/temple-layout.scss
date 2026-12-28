@@ -51,7 +51,6 @@
   .rooms {
     max-height: none;
     --room: 5.4rem;
-    --lines: 3;
   }
   .grid {
     grid-template: 'rooms board info' var(--board) 'totals totals totals' auto / 20rem minmax(0, 1fr) 20rem;

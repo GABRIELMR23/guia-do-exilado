@@ -13,7 +13,7 @@ const MIN = 60_000;
 const T0 = Date.UTC(2026, 11, 27, 20, 0);
 const ACC = 'Exilado#1234';
 const item = (name, qty, price, tab = 'A') => ({ name, icon: '', qty, price, tab });
-const snap = (at, items, more = {}) => ({ at, trigger: 'timer', league: 'L', account: ACC, exPerDiv: 300, tracked: false, approx: false, items, ...more });
+const snap = (at, items, more = {}) => ({ at, trigger: 'timer', league: 'L', account: ACC, exPerDiv: 300, tracked: false, empty: [], approx: false, items, ...more });
 
 // --- main process: when a reading may go out ---
 same(S.waitFor('timer', { now: T0 }), 0, 'primeira leitura sai na hora');
@@ -111,7 +111,38 @@ const core = await import('../renderer/src/web/map-check/session-core.ts');
   same([g2.secs, g2.maps], [3600, 5], 'conta só o que veio depois dela');
   same(G.takeReading(target({ secs: 60 }), plus(T0 + MIN, 3, { trigger: 'open' }), start.base).gain, null, 'a leitura de abrir o jogo vira o começo');
   same(G.takeReading(target(), plus(T0 + MIN, 3, { league: 'M' }), start.base).base.snap.league, 'M', 'trocou de liga: começa de novo');
-  same(G.takeReading(target({ counted: true }), plus(T0 + MIN, 3, { league: 'M' }), start.base), null, 'com ganho já contado, ele fica');
+  same(G.takeReading(target({ gain: g }), plus(T0 + MIN, 3, { league: 'M' }), start.base), null, 'com ganho já contado, ele fica');
+  // Regression: a tab set up for the app that started empty stayed out of the gain for the whole session.
+  {
+    const own = (at, items, more) => snap(at, items, { tracked: true, ...more });
+    const omens = (n) => [item('Divine Orb', 10, 1, 'Currency'), item('Omen of Light', n, 3, 'Ritual')];
+    const from = own(T0, [item('Divine Orb', 10, 1, 'Currency')], { empty: ['Ritual', 'Breach'] });
+    same(G.diffStash(from, own(T0 + MIN, omens(9))).map((i) => [i.name, i.qty]), [['Omen of Light', 9]], 'baú configurado que estava vazio entra no ganho');
+    same(G.diffStash({ ...from, empty: ['Breach'] }, own(T0 + MIN, omens(9))), [], 'baú que o app não conhecia fica de fora');
+  }
+  // Every tab set up for the app empty for one reading: the gain goes on from the start of the session.
+  {
+    const own = (at, n) => snap(at, [item('Divine Orb', n, 1, 'Currency'), item('Chaos Orb', 1, 0.01)], { tracked: true });
+    const none = (at) => snap(at, [item('Chaos Orb', 1, 0.01)]);
+    let at = T0;
+    const step = (s, last) => ((at += 30 * MIN), G.takeReading(target({ gain: last?.gain, secs: 1800 }), s(at), last?.base ?? null));
+    const first = G.takeReading(target(), own(T0, 10), null);
+    const second = step((t) => own(t, 12), first);
+    same(step(none, second), null, 'baús configurados vazios numa leitura: fica o ganho que tinha');
+    same(step((t) => own(t, 40), second).gain.total, 30, 'e a leitura seguinte conta desde o começo');
+  }
+  // Regression: tabs set up in the middle of a session with a gain froze it until the end.
+  {
+    const own = (at, n, more) => plus(at, n, { tracked: true, ...more });
+    const before = G.takeReading(target({ secs: 1800, maps: 3 }), plus(T0 + 30 * MIN, 1), start.base);
+    const setUp = G.takeReading(target({ secs: 3600, maps: 6, gain: before.gain }), own(T0 + 60 * MIN, 95), before.base);
+    same([setUp.gain.total, setUp.gain.approx, setUp.gain.at], [1, true, T0 + 60 * MIN], 'baús configurados no meio: o que já estava neles não é ganho, e o de antes fica');
+    const later = G.takeReading(target({ secs: 5400, maps: 9, gain: setUp.gain }), own(T0 + 90 * MIN, 115), setUp.base);
+    same([later.gain.total, later.gain.items.map((i) => i.qty), later.gain.secs, later.gain.maps, later.gain.approx], [21, [21], 5400, 9, true], 'e o que entra depois soma no de antes');
+    const more = G.takeReading(target({ secs: 7200, maps: 12, gain: later.gain }), own(T0 + 120 * MIN, 105), later.base);
+    same(more.gain.total, 11, 'sem contar duas vezes');
+    same(G.takeReading(target({ open: false, end: T0 + 61 * MIN, gain: before.gain }), own(T0 + 62 * MIN, 95, { trigger: 'close' }), before.base), null, 'com a sessão encerrada, fica o ganho que já tinha');
+  }
   const ended = target({ open: false, end: T0 + 60 * MIN, secs: 3600, maps: 5 });
   same(G.takeReading(ended, plus(T0 + 61 * MIN, 7, { trigger: 'close' }), start.base).gain.total, 7, 'leitura ao fechar o jogo entra na sessão que acabou');
   for (const [why, s] of [['timer', plus(T0 + 95 * MIN, 7)], ['open', plus(T0 + 61 * MIN, 7, { trigger: 'open' })], ['tarde', plus(T0 + 95 * MIN, 7, { trigger: 'click' })]]) same(G.takeReading(ended, s, start.base), null, `sessão que acabou não muda: ${why}`);

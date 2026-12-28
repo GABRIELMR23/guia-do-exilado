@@ -138,4 +138,4 @@ function registerSetupWindowIpc({ onAct }) {
   });
 }
 
-Object.assign(exports, { updateSetupCard, setSetupGameFocus, resizeSetupWindow, registerSetupWindowIpc });
+Object.assign(exports, { isSetupVisible: () => card.visible, updateSetupCard, setSetupGameFocus, resizeSetupWindow, registerSetupWindowIpc });

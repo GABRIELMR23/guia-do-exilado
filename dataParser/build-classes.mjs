@@ -31,7 +31,7 @@ async function ptName(en) {
   const res = await fetch(BASE + encodeURIComponent(en.replace(/ /g, '_')), { headers: UA });
   await sleep(600);
   // 404 is a page PoE2DB does not have; any other error (429, 5xx) stops the run so good names are never replaced by English.
-  if (res.status === 404) return en;
+  if (res.status === 404) return known.get(en) ?? en;
   if (!res.ok) throw new Error(`poe2db ${en}: HTTP ${res.status} (classes.json não foi regravado)`);
   const html = await res.text();
   const title = /<title>([^<]+?) - PoE2DB/.exec(html);

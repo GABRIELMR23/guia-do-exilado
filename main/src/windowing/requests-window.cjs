@@ -190,4 +190,4 @@ function registerRequestsWindowIpc({ onClose }) {
   });
 }
 
-Object.assign(exports, { updateRequestsCard, syncRequestsCard, setRequestsGameFocus, isRequestsOpen, resizeRequestsWindow, registerRequestsWindowIpc });
+Object.assign(exports, { updateRequestsCard, syncRequestsCard, setRequestsGameFocus, isRequestsOpen, isRequestsVisible: () => cardState.visible, resizeRequestsWindow, registerRequestsWindowIpc });

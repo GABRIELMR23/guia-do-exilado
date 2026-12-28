@@ -1,6 +1,6 @@
 'use strict';
 // Reads the castle war history that the status repo's Worker keeps, one file per league.
-// Only when the player opens the war report or clicks Refresh: no timer, no Worker, nothing sent but the league name in the address.
+// Only with the war report open: no Worker, nothing sent but the league name in the address.
 const { FACTIONS, cleanAccount, cleanLeague, readCapped } = require('./castles.cjs');
 
 const BASE = 'https://raw.githubusercontent.com/zahduk/guia-do-exilado-status/castles/';

@@ -117,8 +117,10 @@ function createSetup({ saved, hold, ask, reason, sleep, copy, save, onChange, on
   }
 
   const act = {
-    copy() {
-      copied = copy(tabCode(number())) !== false;
+    async copy() {
+      const n = number();
+      const ok = await copy(tabCode(n)).then(() => true, () => false);
+      if (phase === 'step' && number() === n) copied = ok;
     },
     next: () => leaveStep(false),
     skip: () => leaveStep(true),
@@ -154,7 +156,8 @@ function createSetup({ saved, hold, ask, reason, sleep, copy, save, onChange, on
     act(action) {
       if (!active || !ALLOWED[phase].includes(action)) return;
       if (action === 'check') return runCheck(1, 0);
-      act[action]();
+      const work = act[action]();
+      if (work) return work.then(changed);
       changed();
     },
     onArea() {

@@ -116,7 +116,8 @@ export class RewardsOverlayComponent implements OnDestroy {
   });
   private readonly gemNames = computed(() => {
     this.data.loaded();
-    return new Map(this.gems().map((en) => [this.name(en), en]));
+    // The game may be in English with the names of the app in Portuguese.
+    return new Map([...this.gems().map((en) => [en, en] as const), ...this.gems().map((en) => [this.name(en), en] as const)]);
   });
   // While a gem is still being priced it could turn out to be the best, so nothing is marked yet.
   protected readonly bestRemnant = computed(() => (this.gemsLoading() ? null : bestReward(this.remnant())));

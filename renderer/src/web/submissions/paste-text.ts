@@ -44,13 +44,15 @@ export function markdownOf(html: string): string {
       const tag = child.tagName;
       const heading = /^H([1-6])$/.exec(tag);
       if (heading) out.push('#'.repeat(Number(heading[1])) + ' ' + inline(child).replaceAll('**', '').trim());
-      else if (tag === 'TABLE') out.push([...child.querySelectorAll('tr')].map((r) => `| ${[...r.children].map((c) => inline(c).replaceAll('|', '/').replace(/\s+/g, ' ').trim()).join(' | ')} |`).join('\n'));
+      else if (tag === 'TABLE') out.push([...child.querySelectorAll('tr')].flatMap((r, i) => (i === 1 ? [null, r] : [r])).map((r) => !r ? '|---|' : `| ${[...r.children].map((c) => inline(c).replaceAll('|', '/').replace(/\s+/g, ' ').trim()).join(' | ')} |`).join('\n'));
       else if (tag === 'LI') {
         // A list inside this one gives items of its own.
         const inner = [...child.querySelectorAll('ul, ol')].filter((l) => l.parentElement?.closest('li') === child);
         for (const l of inner) l.remove();
         const text = inline(child).trim();
-        if (text) out.push('- ' + text.replace(/\n{2,}/g, '\n'));
+        const list = child.parentElement;
+        const mark = list instanceof HTMLOListElement ? `${list.start + [...list.children].filter((c) => c.tagName === 'LI').indexOf(child)}. ` : '- ';
+        if (text) out.push(mark + text.replace(/\n{2,}/g, '\n'));
         inner.forEach(walk);
       }
       else if (child.querySelector('p, li, h1, h2, h3, h4, h5, h6, table, div')) walk(child);
@@ -68,7 +70,8 @@ function paragraphs(text: string): ContentBlock[] {
   const out: ContentBlock[] = [];
   let rest = text;
   while (rest.length > MAX_PARAGRAPH) {
-    const cut = Math.max(rest.lastIndexOf('. ', MAX_PARAGRAPH) + 1, rest.lastIndexOf(' ', MAX_PARAGRAPH), 1);
+    const space = Math.max(rest.lastIndexOf('. ', MAX_PARAGRAPH) + 1, rest.lastIndexOf(' ', MAX_PARAGRAPH));
+    const cut = space > 0 ? space : MAX_PARAGRAPH;
     out.push({ t: 'p', text: rest.slice(0, cut).trim() });
     rest = rest.slice(cut).trim();
   }
@@ -78,7 +81,8 @@ function paragraphs(text: string): ContentBlock[] {
 
 // null = not a table, or one wider than a guide holds: it stays as text.
 function tablesOf(lines: string[]): ContentBlock[] | null {
-  const rows = lines.filter((l) => !/^\|?[\s:|-]+\|?$/.test(l)).map((l) => l.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim()));
+  // The line under the header; a row of "-" further down is content.
+  const rows = lines.filter((l, i) => i !== 1 || !/^\|?[\s:|-]+\|?$/.test(l)).map((l) => l.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim()));
   const cols = Math.max(...rows.map((r) => r.length));
   if (rows.length < 2 || cols < 2 || cols > MAX_COLS) return null;
   const full = rows.map((r) => Array.from({ length: cols }, (_, i) => r[i] ?? ''));
@@ -136,7 +140,7 @@ export function chaptersOf(text: string): PastedGuide {
       else chapter(lines[0]);
       return;
     }
-    const link = lines.length === 1 ? LINK_RE.exec(lines[0]) : null;
+    const link = lines.length === 1 ? LINK_RE.exec(lines[0].replace(ITEM_RE, '')) : null;
     const tables = lines.every((l) => l.startsWith('|')) ? tablesOf(lines) : null;
     if (tables) into.push(...tables);
     else if (lines.length === 1 && VIDEO_RE.test(lines[0])) into.push({ t: 'video', url: lines[0], title: '' });

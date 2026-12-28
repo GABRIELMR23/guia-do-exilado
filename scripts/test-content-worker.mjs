@@ -594,6 +594,21 @@ await test('publicação mais lenta que a trava não passa por cima da nova', as
   assert.ok(['Guia lento', 'Guia rápido'].every((t) => published().guides.some((q) => q.title === t)));
 });
 
+await test('o envio repetido porque a resposta se perdeu não entra duas vezes na fila', async () => {
+  const first = await send(OWNER, guide({ title: 'Enviado duas vezes' }));
+  const again = await send(OWNER, guide({ title: 'Enviado duas vezes' }));
+  assert.equal(again.data.id, first.data.id);
+  assert.notEqual((await send(OWNER, guide({ title: 'Outro texto' }))).data.id, first.data.id);
+});
+
+await test('trocar o perfil do autor não muda o nome de quem ele creditou', async () => {
+  const mine = (await send(OWNER, guide({ title: 'Guia do autor' }))).data.id;
+  const theirs = (await send(OWNER, guide({ title: 'Guia de outro criador', own: { id: 'de-outro-criador', order: 1, readMin: 1, by: { id: 'lily', name: 'Lily' } } }))).data.id;
+  for (const id of [mine, theirs]) await publish(id);
+  await partner(OWNER, 'adicionar', { nome: 'Zahduk', perfil: 'zahduk' });
+  assert.deepEqual([mine, theirs].map((id) => JSON.parse(row(id).live_meta).entry.creator), ['zahduk', 'lily']);
+});
+
 await test('publicar durante outra publicação deixa o botão de tentar de novo', async () => {
   const [x, y] = [await fresh('Guia da vez'), await fresh('Guia da fila')];
   await call('POST', `/v1/content/${x}/approve`, OWNER, { hash: row(x).hash });

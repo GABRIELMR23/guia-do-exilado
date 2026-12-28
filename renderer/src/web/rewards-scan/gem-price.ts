@@ -16,8 +16,8 @@ const MAX_LEVEL = 40;
 const MAX_WRONG = 0.15;
 // Only the other rewards have an amount in front.
 const AMOUNT = /^\W{0,3}(\d{1,2}|[il|t!])\s?[x×]\s/i;
-// The reader takes "l" for 1 or I.
-const LEVEL = /(?:[l1i|]eve[l1i|]|n[ií]ve[l1i|])\W{0,3}(\d{1,2})(?!\d)/i;
+// The reader takes "l" for 1 or I. "2O" and "1 9" are a level read halfway.
+const LEVEL = /(?:[l1i|]eve[l1i|]|n[ií]ve[l1i|])\W{0,3}(\d{1,2})(?![\p{L}\d]|\s\d)/iu;
 // A number before the first word is a party portrait.
 const LEVEL_LEFT = /level|n[ií]vel|\p{L}{4}.*\d/iu;
 

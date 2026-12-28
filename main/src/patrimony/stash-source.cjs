@@ -25,7 +25,8 @@ async function currentLeague() {
     if (chosenLeague()) return null;
     throw err;
   });
-  return chosenLeague(leagues) || leagues.suggested;
+  // Only the site's own list says a league ended: the stand-in one may not have them all.
+  return chosenLeague(shared.trade.leagueList?.value) || leagues.suggested;
 }
 
 async function loadPrices(league, signal, types) {

@@ -369,7 +369,7 @@ function use(src: CraftItem, data: CraftClassData, mat: Material, omens: Omen[],
       if (src.rarity === 'normal') return fail('craft.err.needMagicOrRare');
       const n = has('greater') ? 2 : 1;
       for (let i = 0; i < n; i++) {
-        const out = removeOne(item, rnd, side, false, has('light'));
+        const out = removeOne(item, rnd, side, false, has('light') ? 'desecrated' : undefined);
         if (!out) return fail(has('light') ? 'craft.err.noDesecrated' : side ? 'craft.err.noSideMods' : 'craft.err.noRemovable');
         removed.push(out);
       }
@@ -513,7 +513,9 @@ function use(src: CraftItem, data: CraftClassData, mat: Material, omens: Omen[],
       if (perfect) {
         // If the side of the guaranteed modifier is full, the removal comes from that side (otherwise it would not fit).
         const from = side ?? (slotOpen(item, row.gen) ? undefined : row.gen);
-        const out = removeOne(item, rnd, from);
+        const full = hasSrc(item, 'essence') >= essenceMax(item);
+        const out = removeOne(item, rnd, from, false, full ? 'essence' : undefined);
+        if (!out && full) return fail(essenceMax(item) > 1 ? 'craft.err.essenceLimitMax' : 'craft.err.essenceLimit');
         if (!out) return fail(side ? 'craft.err.noSideMods' : 'craft.err.noRemovable');
         removed.push(out);
       } else item.rarity = 'rare';

@@ -138,6 +138,7 @@ class Updater {
 
   // What is already downloaded, against what GitHub just said.
   settle(answered) {
+    if (this.mode() === 'auto' && this.kind === 'installed' && !this.isAuto()) this.set({ byHand: true });
     const note = this.pending.read();
     if (!note) return this.status;
     // Release taken down, or installer removed by the antivirus.

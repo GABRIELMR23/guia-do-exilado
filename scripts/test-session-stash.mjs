@@ -120,6 +120,36 @@ site.fail = '';
 await step(30 * MIN);
 same([state().problem, state().last.items[0].qty], ['', 15], 'a seguinte, inteira, vale');
 
+// Tabs set up for the app: one that empties is still known, because the site does not list it.
+{
+  openApp();
+  shared.gameMissing = false;
+  site.stash = [];
+  site.tracked = [['divine', 10, 3], ['exalted', 5, 8]];
+  await step();
+  site.tracked = [['divine', 10, 3]];
+  await step(30 * MIN);
+  same([state().last.tracked, state().last.empty], [true, ['Ritual']], 'baú esvaziado continua conhecido');
+  openApp({ keep: true });
+  shared.gameMissing = false;
+  site.stash = [];
+  site.tracked = [['divine', 10, 3]];
+  same(state().last.empty, ['Ritual'], 'também depois de reabrir o app');
+  shared.trade = { ...trade, leagueList: null, leagues: async () => ({ suggested: 'Softcore', list: [{ id: 'Softcore' }] }) };
+  shared.config.price.league = 'HC Teste';
+  await step(30 * MIN);
+  same([state().last.league, state().last.empty], ['HC Teste', []], 'lista de ligas de reserva não troca a liga escolhida; outra liga começa sem baús conhecidos');
+  shared.trade = { ...shared.trade, leagueList: { value: { suggested: 'Softcore', list: [{ id: 'Softcore' }] } } };
+  await step(30 * MIN);
+  same(state().last.league, 'Softcore', 'liga que a lista do site não tem mais dá lugar à atual');
+  openApp();
+  await step(40 * MIN);
+  await closeGame();
+  shared.gameMissing = false;
+  site.stash = Array.from({ length: 15 }, () => ['Exalted Orb', 1]);
+  await step();
+}
+
 // The button.
 same((await handlers['session-stash:refresh']()).code, 'cooldown', 'Atualizar logo depois de ler');
 ok(state().readyAt > Date.now(), 'a tela sabe quando libera');

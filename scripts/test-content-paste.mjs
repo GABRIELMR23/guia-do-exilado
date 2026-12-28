@@ -64,6 +64,14 @@ Limpe o caminho e abra a fenda.
   contentOf({ kind: 'guide', lang: 'pt-BR', title: g.title, category: 'farm', level: 'iniciante', desc: 'Um resumo de teste.', cover: '', about: [], chapters: g.chapters });
 }
 
+{
+  const code = 'eNrtXVtz'.repeat(500);
+  const blocks = chaptersOf('Título\n\n' + code).chapters.flatMap((c) => c.blocks);
+  assert.ok(blocks.length <= 4, 'código sem espaço não vira um pedaço por letra');
+  assert.equal(blocks.map((b) => b.text).join(''), code);
+  assert.deepEqual(chaptersOf('Texto.\n\n| Orb | Preço |\n|---|---|\n| - | - |\n| Divine | 5 |').chapters[0].blocks[1].rows, [['-', '-'], ['Divine', '5']], 'linha só com "-" continua na tabela');
+}
+assert.deepEqual(chaptersOf('Texto.\n\n- Lista de tábuas (https://poe2db.tw/us/Tablet)').chapters[0].blocks[1], { t: 'links', items: [{ label: 'Lista de tábuas', url: 'https://poe2db.tw/us/Tablet' }] }, 'link sozinho numa lista não leva o marcador no nome');
 assert.deepEqual(chaptersOf('Texto.\n\nLista de tábuas (https://poe2db.tw/us/Tablet)').chapters[0].blocks[1], { t: 'links', items: [{ label: 'Lista de tábuas', url: 'https://poe2db.tw/us/Tablet' }] });
 // Without titles: one chapter with everything.
 assert.equal(chaptersOf('Uma frase só.\n\nOutra frase.').chapters.length, 1);

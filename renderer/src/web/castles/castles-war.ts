@@ -212,7 +212,8 @@ export function warReport(log: WarLog, period: WarPeriod, hourOf: (at: number) =
     before,
     leader: leader(now),
     second: order[1],
-    leaderChanged: leader(before) !== leader(now),
+    // Out of a tie nobody loses the lead.
+    leaderChanged: !!leader(before) && leader(before) !== leader(now),
     previousTakes: reached ? log.takes.filter((t) => t.at > from - span && t.at <= from).length : null,
     leadChanges: leadChanges(log, from),
     taken,

@@ -27,6 +27,8 @@ export interface GainBase {
   secs: number;
   maps: number;
   snap: StashSnapshot;
+  // Gain of before the tabs were set up for the app, in the same session.
+  earlier?: SessionGain;
 }
 
 export interface GainTarget {
@@ -36,8 +38,8 @@ export interface GainTarget {
   open: boolean;
   secs: number;
   maps: number;
-  // Already has a gain.
-  counted: boolean;
+  // What it has counted so far.
+  gain?: SessionGain;
 }
 
 const MINUTE_MS = 60_000;
@@ -71,13 +73,23 @@ const sameTabs = (from: StashSnapshot, to: StashSnapshot): boolean => {
   return a.size === b.size && !without(a, b).size;
 };
 
+const setUpBetween = (from: StashSnapshot, to: StashSnapshot): boolean => from.league === to.league && from.account === to.account && !from.tracked && !!to.tracked;
+
+const byValue = (x: GainItem, y: GainItem): number => Math.abs(itemValue(y)) - Math.abs(itemValue(x)) || x.name.localeCompare(y.name);
+
+function addItems(a: readonly GainItem[], b: readonly GainItem[]): GainItem[] {
+  const out = new Map(a.map((it) => [it.name, it]));
+  for (const it of b) out.set(it.name, { ...it, qty: it.qty + (out.get(it.name)?.qty ?? 0) });
+  return [...out.values()].filter((it) => it.qty).sort(byValue);
+}
+
 // Only tabs in both readings: one made public or private in between is not a gain or a loss. Null = nothing to compare.
 export function diffStash(from: StashSnapshot, to: StashSnapshot): GainItem[] | null {
   if (from.league !== to.league || from.account !== to.account) return null;
   // The tabs set up for the app are read whole, the others only in part: one kind next to the other would look like a gain.
   if (!!from.tracked !== !!to.tracked) return null;
-  const before = tabsOf(from);
   const after = tabsOf(to);
+  const before = new Set([...tabsOf(from), ...(from.empty ?? []).filter((t) => after.has(t))]);
   const gone = without(before, after);
   const tabs = without(before, gone);
   if (!tabs.size) return null;
@@ -96,7 +108,7 @@ export function diffStash(from: StashSnapshot, to: StashSnapshot): GainItem[] | 
       const price = cur?.price ?? old?.price;
       return qty && price ? [{ name, icon: cur?.icon || old?.icon || '', qty, price }] : [];
     })
-    .sort((x, y) => Math.abs(itemValue(y)) - Math.abs(itemValue(x)) || x.name.localeCompare(y.name));
+    .sort(byValue);
 }
 
 // What a reading changes in a session. Null = nothing (it belongs to another sitting).
@@ -112,19 +124,26 @@ export function takeReading(s: GainTarget, snap: StashSnapshot, base: GainBase |
   if (snap.at <= mine.snap.at) return null;
   if (snap.trigger === 'open' && snap.at - s.start <= OPENING_MS) return { base: fresh, gain: null };
   const items = diffStash(mine.snap, snap);
-  // Another league, or no tab in common: a gain already counted stays.
-  if (!items) return s.open && !s.counted ? { base: fresh, gain: null } : null;
+  if (!items) {
+    if (!s.open) return null;
+    if (!s.gain) return { base: fresh, gain: null };
+    // Tabs set up in the middle: counts from here on, on top of what it had.
+    if (setUpBetween(mine.snap, snap)) return { base: { ...fresh, secs: mine.secs, maps: mine.maps, earlier: s.gain }, gain: { ...s.gain, at: snap.at, approx: true } };
+    // Another league, or no tab in common: a gain already counted stays.
+    return null;
+  }
+  const { earlier } = mine;
   return {
     base: mine,
     gain: {
       at: snap.at,
-      total: items.reduce((sum, it) => sum + itemValue(it), 0),
+      total: items.reduce((sum, it) => sum + itemValue(it), earlier?.total ?? 0),
       secs: Math.max(0, s.secs - mine.secs),
       maps: Math.max(0, s.maps - mine.maps),
       exPerDiv: snap.exPerDiv,
-      approx: snap.approx || mine.snap.approx || !sameTabs(mine.snap, snap),
+      approx: !!earlier || snap.approx || mine.snap.approx || !sameTabs(mine.snap, snap),
       atClose: snap.trigger === 'close',
-      items: items.slice(0, MAX_ITEMS),
+      items: (earlier ? addItems(earlier.items, items) : items).slice(0, MAX_ITEMS),
     },
   };
 }

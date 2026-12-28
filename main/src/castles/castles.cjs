@@ -189,9 +189,9 @@ function nearbyCaptures(prev, next, account) {
   return out;
 }
 
-// A followed account lost a castle (taken by anyone else, the player included).
+// A followed account lost a castle (taken by anyone else, the player included, or destroyed: no faction then).
 // The player's own account is skipped: its loss already has the own-castle "lost" alert.
-function followedLosses(prev, next, followed, account = '') {
+function followedLosses(prev, next, followed, account = '', destroyed = [], at = 0) {
   const others = Array.isArray(followed) ? followed.filter((a) => !isMine(a, account)) : [];
   if (!Array.isArray(prev) || !prev.length || !others.length) return [];
   const before = new Map(prev.map((c) => [c.index, c]));
@@ -201,6 +201,11 @@ function followedLosses(prev, next, followed, account = '') {
     if (!old || !ownerChanged(old, c)) continue;
     const friend = others.find((a) => isMine(old.account, a));
     if (friend && !isMine(c.account, friend)) out.push({ index: c.index, account: friend, faction: c.faction, captured: c.captured });
+  }
+  for (const d of destroyed) {
+    const old = before.get(d.index);
+    const friend = old && others.find((a) => isMine(old.account, a));
+    if (friend) out.push({ index: d.index, account: friend, faction: null, captured: `destroyed:${at}` });
   }
   return out;
 }
@@ -406,7 +411,7 @@ class CastlesWatcher {
       const me = cleanAccount(this.getAccount());
       const events = diffCastles(prev.castles, reply.castles, me, at, reply.destroyed);
       const near = nearbyCaptures(prev.castles, reply.castles, me);
-      const friends = followedLosses(prev.castles, reply.castles, cleanFollowed(this.getFollowed()), me);
+      const friends = followedLosses(prev.castles, reply.castles, cleanFollowed(this.getFollowed()), me, reply.destroyed, at);
       this.setSnap(league, { status: 'ok', castles: reply.castles, destroyed: reply.destroyed, updatedAt: reply.updatedAt, fetchedAt: at, checkedAt: at, failures: 0, error: '' });
       // History or a notification failing must not turn a good reading into a network error.
       try {

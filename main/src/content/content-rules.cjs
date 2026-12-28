@@ -218,7 +218,7 @@ function buildOf(b) {
     lang: pickOf(b.lang, CONTENT_LANGS, 'lang'),
     name: proseOf(b.name, 2, 60, 'name'),
     class: pickOf(b.class, CLASS_NAMES, 'class'),
-    ascendancy: /^[A-Za-z' ]{0,40}$/.test(b.ascendancy ?? '') ? (b.ascendancy ?? '').trim() : badContent('ascendancy'),
+    ascendancy: typeof (b.ascendancy ?? '') === 'string' && /^[A-Za-z' ]{0,40}$/.test(b.ascendancy ?? '') ? (b.ascendancy ?? '').trim() : badContent('ascendancy'),
     skill: proseOf(b.skill, 2, 60, 'skill'),
     summary: proseOf(b.summary, 10, 200, 'summary'),
     purposes: PURPOSES.filter((p) => listOf(b.purposes, 1, PURPOSES.length, 'purposes').includes(p)),

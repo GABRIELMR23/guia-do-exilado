@@ -118,7 +118,7 @@ async function request(serviceId, mode, qty) {
   const whisper = m.whisperFor(service, getLang(), dealQty);
   if (!whisper) throw new m.ServiceError('bad_input');
   if (mode === 'copy') {
-    clipboard.writeText(whisper);
+    await clipboard.writeText(whisper);
     return { sent: false, copied: true, recorded: await recordRequest(service, dealQty) };
   }
   if (gameWindowExists() === false) throw new m.ServiceError('focus');

@@ -139,8 +139,9 @@ test('falha: essência acima do iLvl; segunda essência no mesmo item', () => {
   it = full(it, S);
   for (let i = 0; i < RUNS; i++) {
     const r = apply(it, S, essence(S, 'Swift Alloy'));
-    if (!r.ok) assert.ok(['craft.err.essenceLimit', 'craft.err.noSuffix'].includes(r.key), r.key);
-    else assert.ok(r.removed.some((x) => x.src === 'essence'), 'duas essências no item');
+    // Refusing by luck let the player click until it worked.
+    assert.ok(r.ok, r.key);
+    assert.ok(r.removed.some((x) => x.src === 'essence'), 'duas essências no item');
   }
 });
 

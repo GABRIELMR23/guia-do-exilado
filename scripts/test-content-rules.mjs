@@ -15,6 +15,7 @@ assert.equal(block(read('cloudflare/servicos/worker.js')), block(read('main/src/
 
 const game = JSON.parse(read('renderer/public/data/classes.json')).classes;
 assert.deepEqual([...r.CLASS_NAMES].sort(), game.map((c) => c.en).sort(), 'classes of the game');
+assert.throws(() => r.contentOf(build({ ascendancy: ['Lich'] })), /bad_content/);
 for (const c of game) for (const a of c.ascendancies) assert.equal(r.contentOf(build({ class: c.en, ascendancy: a.en })).ascendancy, a.en);
 
 const whereOf = (body) => {

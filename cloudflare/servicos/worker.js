@@ -1409,7 +1409,7 @@ function buildOf(b) {
     lang: pickOf(b.lang, CONTENT_LANGS, 'lang'),
     name: proseOf(b.name, 2, 60, 'name'),
     class: pickOf(b.class, CLASS_NAMES, 'class'),
-    ascendancy: /^[A-Za-z' ]{0,40}$/.test(b.ascendancy ?? '') ? (b.ascendancy ?? '').trim() : badContent('ascendancy'),
+    ascendancy: typeof (b.ascendancy ?? '') === 'string' && /^[A-Za-z' ]{0,40}$/.test(b.ascendancy ?? '') ? (b.ascendancy ?? '').trim() : badContent('ascendancy'),
     skill: proseOf(b.skill, 2, 60, 'skill'),
     summary: proseOf(b.summary, 10, 200, 'summary'),
     purposes: PURPOSES.filter((p) => listOf(b.purposes, 1, PURPOSES.length, 'purposes').includes(p)),
@@ -1643,6 +1643,9 @@ async function sendContent(c, user, input) {
       ? null
       : await DB.prepare('SELECT id, slug, kind, live_body, live_hash FROM content WHERE id = ? AND owner_id = ?').bind(intId(input.id), user.id).first();
   if (input.id != null && (!old || old.kind !== clean.kind)) fail('not_found');
+  // Sent again because the answer to the first one got lost.
+  const twin = old || clean.own ? null : await DB.prepare("SELECT id FROM content WHERE owner_id = ? AND hash = ? AND state = 'pending'").bind(user.id, hash).first();
+  if (twin) return json({ id: twin.id });
   // The address never changes: the players' favourites use it.
   const slug = old ? old.slug : clean.own ? clean.own.id : publicId();
   if (clean.own && clean.own.id !== slug) fail('bad_input');
@@ -2132,7 +2135,8 @@ async function partnerCommand(c, who, data) {
           (profile ? ', slug = excluded.slug' : ''),
       ).bind(id, profile || publicId(), name, ...links, c.now),
       ...(profile
-        ? [DB.prepare("UPDATE content SET live_meta = json_set(live_meta, '$.entry.creator', ?) WHERE owner_id = ? AND live_meta IS NOT NULL").bind(profile, id)]
+        ? // Not what goes under someone else's name.
+          [DB.prepare("UPDATE content SET live_meta = json_set(live_meta, '$.entry.creator', ?) WHERE owner_id = ? AND json_extract(live_meta, '$.entry.creator') IS NOT NULL AND json_extract(live_meta, '$.by') IS NULL").bind(profile, id)]
         : []),
       nextSeqOf(DB, id),
     ]);

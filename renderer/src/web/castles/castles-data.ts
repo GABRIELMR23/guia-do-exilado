@@ -189,11 +189,11 @@ export const takenWithin = (c: Castle, now: number, ms: number): boolean => {
 };
 
 // "48" finds castle 48; any other text finds castles by name or by owner.
-export function findCastles(castles: readonly Castle[], query: string): Castle[] {
+export function findCastles<T extends Pick<Castle, 'index' | 'name'> & { account?: string }>(castles: readonly T[], query: string): T[] {
   const q = query.trim().toLowerCase().replace(/^#/, '');
   if (!q) return [];
   if (/^\d+$/.test(q)) return castles.filter((c) => c.index === Number(q));
-  return castles.filter((c) => c.account.toLowerCase().includes(q) || c.name.toLowerCase().includes(q));
+  return castles.filter((c) => c.account?.toLowerCase().includes(q) || c.name.toLowerCase().includes(q));
 }
 
 // The faction picked in the side panel; else the faction of the player's castles; else the leading one.

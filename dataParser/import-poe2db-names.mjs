@@ -139,13 +139,18 @@ console.log('áreas', Object.keys(areas).length, '/', areaData.areas.length);
 // Keeps entries added by other scripts and the names of pages that failed this time.
 const file = path.resolve('renderer/public/data/names-pt.json');
 const old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+// Some names are no longer translated on the site: the one already in the file stays.
+const translated = (names, before) => Object.fromEntries(Object.entries(names).filter(([en, pt]) => pt !== en || !before?.[en]));
+// The page lists it twice, and the first name is not the one the game and the trade site use.
+const BASES_PT = { Montante: 'Montante' };
+const oldBases = rekey(old.bases);
 const out = {
   ...old,
   _source: 'Nomes em português extraídos de poe2db.tw (/br/), que por sua vez vêm dos dados do jogo.',
-  classes: { ...old.classes, ...classes },
-  bases: { ...rekey(old.bases), ...bases },
+  classes: { ...old.classes, ...translated(classes, old.classes) },
+  bases: { ...oldBases, ...translated(bases, oldBases), ...BASES_PT },
   uniques: { ...rekey(old.uniques), ...uniques },
-  areas: { ...old.areas, ...areas },
+  areas: { ...old.areas, ...translated(areas, old.areas) },
 };
 fs.writeFileSync(file, JSON.stringify(out, null, 1));
 console.log('classes', Object.keys(classes).length, 'bases', Object.keys(bases).length, 'únicos', Object.keys(uniques).length, 'áreas', Object.keys(areas).length);

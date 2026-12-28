@@ -5,7 +5,7 @@ import { ConfigService } from '../background/config.service';
 import { IconsService } from '../background/icons.service';
 import { I18n } from '../i18n/i18n';
 import { hourLabel } from './history-view';
-import { type GainBase, type GainTarget, LATE_MS, takeReading } from './session-gain';
+import { type GainBase, type GainTarget, LATE_MS, cleanGain, takeReading } from './session-gain';
 import { type MapSession, playedSecs } from './session-core';
 import { SessionTrackerService } from './session-tracker.service';
 
@@ -132,7 +132,7 @@ export class SessionGainService {
   }
 
   private target(s: MapSession): GainTarget {
-    return { id: s.id, start: s.start, end: s.end, open: this.tracker.isOpen(s), secs: playedSecs(s), maps: this.tracker.mapsOf(s).length, counted: !!s.gain };
+    return { id: s.id, start: s.start, end: s.end, open: this.tracker.isOpen(s), secs: playedSecs(s), maps: this.tracker.mapsOf(s).length, gain: s.gain };
   }
 
   private load(): void {
@@ -140,7 +140,7 @@ export class SessionGainService {
       const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { base?: GainBase | null; seen?: number } | null;
       const b = raw?.base;
       this.seen = Number(raw?.seen) || 0;
-      if (b && typeof b.session === 'string' && Array.isArray(b.snap?.items) && typeof b.snap.at === 'number') this.base.set({ ...b, secs: Number(b.secs) || 0, maps: Number(b.maps) || 0 });
+      if (b && typeof b.session === 'string' && Array.isArray(b.snap?.items) && typeof b.snap.at === 'number') this.base.set({ ...b, secs: Number(b.secs) || 0, maps: Number(b.maps) || 0, earlier: cleanGain(b.earlier) });
     } catch {
       /* damaged: the next reading starts over */
     }

@@ -9,7 +9,7 @@ const { JsonStore } = require('../host-files/store.cjs');
 const storeProblem = require('../host-files/store-problem.cjs');
 const overlays = require('../windowing/overlays.cjs');
 const { readStash, buildPriceIndex, aggregate } = require('./patrimony.cjs');
-const { SESSION_SEARCHES, SESSION_OTHERS, SESSION_REQUESTS, MAX_FILE_BYTES, VERSION, waitFor, snapshotOf, cleanStored } = require('./session-stash.cjs');
+const { SESSION_SEARCHES, SESSION_OTHERS, SESSION_REQUESTS, MAX_FILE_BYTES, VERSION, waitFor, snapshotOf, emptyTabs, cleanStored } = require('./session-stash.cjs');
 const { CURRENCY_PAGES, account, currentLeague, loadPrices, siteItems, stopReason, takeTurn, endTurn, turnTaken } = require('./stash-source.cjs');
 
 const TICK_MS = 10_000;
@@ -79,7 +79,9 @@ async function readTabs(job, acc) {
   const index = buildPriceIndex(prices.pages);
   // A stash read halfway would look like a loss: it stays out of this reading.
   const rows = [...r.rows, ...aggregate(r.listings, index)].filter((x) => !r.missing.includes(x.tab));
-  const last = snapshotOf({ at: Date.now(), trigger: job.trigger, league, account: acc, exPerDiv: index.exPerDiv, tracked: r.rows.length > 0, rows, unread: r.unread, capped: r.capped });
+  const tracked = r.rows.length > 0;
+  const empty = emptyTabs({ last: stored.last, league, account: acc, rows, missing: r.missing });
+  const last = snapshotOf({ at: Date.now(), trigger: job.trigger, league, account: acc, exPerDiv: index.exPerDiv, tracked, empty, rows, unread: r.unread, capped: r.capped });
   stored = { v: VERSION, last };
   store.write(stored);
 }
