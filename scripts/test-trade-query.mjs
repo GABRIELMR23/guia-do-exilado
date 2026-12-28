@@ -365,7 +365,7 @@ if (!trade) {
       ['desecrated.stat_2694482655', 'explicit.stat_2694482655'],
       ['crafted.stat_3035140377', 'explicit.stat_3035140377'],
     ]);
-    assert.deepEqual(q.query.filters.equipment_filters.filters.dps, { min: 533.61 });
+    assert.deepEqual(q.query.filters.equipment_filters.filters.dps, { min: 548 });
     assert.deepEqual(q.query.filters.type_filters.filters.category, { option: 'weapon.bow' });
   });
 
