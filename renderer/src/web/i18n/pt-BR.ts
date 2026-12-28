@@ -347,9 +347,8 @@ export const PT_BR: Record<string, string> = {
   'sess.set.idle.d': 'Sem mexer no teclado e no mouse. No controle, sem trocar de área nem mexer nas passivas.',
   'sess.set.min': '{n} min',
   'uw.title': 'Modo ultrawide',
-  'uw.desc': 'Mantém os overlays na área 16:9 do meio, como a interface do jogo.',
+  'uw.desc': 'Desconta as barras pretas que o jogo mostra em telas mais largas que 21:9.',
   'uw.mode.auto': 'Automático',
-  'uw.mode.always': 'Sempre',
   'uw.mode.never': 'Nunca',
   // --- slot: whiteboard ---
   'wb.title': 'Lousa',

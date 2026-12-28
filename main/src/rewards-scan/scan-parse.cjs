@@ -1,7 +1,8 @@
 'use strict';
 // Which game panel the capture shows and where its parts are. Pure (no Electron). Sizes are fractions of the game height:
-// the game scales its panels with the height and keeps them on the left side of its 16:9 area. Measured on 3840x2160 captures.
-// left = where that area starts in the picture (0, or the empty band of an ultrawide screen).
+// the game scales its panels with the height. Measured on 3840x2160 captures.
+// left = where the Remnant's list starts from (the edge, or the end of the black bar). mid = how far a wide screen pushes the
+// Ritual and Well windows to the right (middleShift).
 
 // The only part of the picture that is read: from below the app's own pill to the bottom of the panels.
 const PANEL = { top: 0.1, bottom: 0.76, right: 1.2 };
@@ -32,9 +33,9 @@ const compact = (t) => String(t).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const midX = (l) => l.x + l.w / 2;
 const midY = (l) => l.y + l.h / 2;
 
-function panelRegion(imgW, imgH, left = 0) {
+function panelRegion(imgW, imgH, { left = 0, mid = 0 } = {}) {
   const y = Math.round(PANEL.top * imgH);
-  return { x: left, y, width: Math.min(imgW - left, Math.round(PANEL.right * imgH)), height: Math.min(imgH - y, Math.round((PANEL.bottom - PANEL.top) * imgH)) };
+  return { x: left, y, width: Math.min(imgW - left, Math.max(left, mid) - left + Math.round(PANEL.right * imgH)), height: Math.min(imgH - y, Math.round((PANEL.bottom - PANEL.top) * imgH)) };
 }
 
 function namesRegion(imgW, imgH, left = 0) {
@@ -43,23 +44,23 @@ function namesRegion(imgW, imgH, left = 0) {
   return { x, y, width: Math.min(imgW - x, Math.round((NAMES.right - NAMES.left) * imgH)), height: Math.round((NAMES.bottom - NAMES.top) * imgH) };
 }
 
-const wellHome = (imgH, left) => ({ t: '', x: left + WELL_HOME.x * imgH, y: WELL_HOME.y * imgH, w: 0, h: 0 });
+const wellHome = (imgH, mid) => ({ t: '', x: mid + WELL_HOME.x * imgH, y: WELL_HOME.y * imgH, w: 0, h: 0 });
 
 // Is the mouse on the item's slot? p = pixels of the game's inside.
-function overWellSlot(p, imgW, imgH, left = 0) {
-  const s = wellSlot(wellHome(imgH, left), imgW, imgH);
+function overWellSlot(p, imgW, imgH, mid = 0) {
+  const s = wellSlot(wellHome(imgH, mid), imgW, imgH);
   return !!s && p.x >= s.x && p.x < s.x + s.width && p.y >= s.y && p.y < s.y + s.height;
 }
 
 // lines in pixels of the whole game picture. onItem = the item was just copied: its tooltip is open, so only the options' box counts.
-function classifyScreen(lines, imgH, left = 0, onItem = false) {
+function classifyScreen(lines, imgH, { left = 0, mid = 0 } = {}, onItem = false) {
   const list = Array.isArray(lines) ? lines : [];
-  const title = (re) => list.find((l) => re.test(compact(l.t)) && Math.abs((midX(l) - left) / imgH - TITLE_X) < TITLE_SPREAD) || null;
+  const title = (re) => list.find((l) => re.test(compact(l.t)) && Math.abs((midX(l) - mid) / imgH - TITLE_X) < TITLE_SPREAD) || null;
   const ritual = title(RITUAL_TITLE);
   if (ritual || title(TRIBUTE)) return { kind: 'ritual', header: ritual, lines: [] };
   const well = title(WELL_TITLE);
   if (onItem) {
-    const header = well || wellHome(imgH, left);
+    const header = well || wellHome(imgH, mid);
     return { kind: 'well', header, lines: wellLines(list, header, imgH).filter((l) => midY(l) > OPTIONS.top * imgH && midY(l) < OPTIONS.bottom * imgH) };
   }
   if (well) return { kind: 'well', header: well, lines: wellLines(list, well, imgH) };
@@ -80,9 +81,9 @@ function wellLines(list, title, imgH) {
 const TITLE_SLACK = 0.1;
 
 // Reward grid of the Ritual window: its usual place, tuned by the title only when both agree. The config can move it (experimental.json "ritualGrid").
-function ritualGrid(header, imgW, imgH, custom, left = 0) {
+function ritualGrid(header, imgW, imgH, custom, mid = 0) {
   const cell = (custom?.cellFrac || GRID.cell) * imgH;
-  const home = { x: left + GRID.x * imgH, y: GRID.y * imgH };
+  const home = { x: mid + GRID.x * imgH, y: GRID.y * imgH };
   const read = header ? { x: midX(header) + GRID.dx * imgH, y: midY(header) + GRID.dy * imgH } : home;
   const slack = TITLE_SLACK * GRID.cell * imgH;
   const at = Math.abs(read.x - home.x) < slack && Math.abs(read.y - home.y) < slack ? read : home;

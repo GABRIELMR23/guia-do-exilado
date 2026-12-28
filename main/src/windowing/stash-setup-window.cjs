@@ -12,7 +12,7 @@ const overlayDrag = require('./overlay-drag.cjs');
 
 const READY_SELECTOR = '.setup-card';
 // Right of the stash panel, at the height of its tabs.
-const PLACE_FX = 0.354;
+const PLACE_XH = 0.629;
 const PLACE_FY = 0.164;
 const MIN_SIZE = 80;
 const MAX_SIZE = 1200;
@@ -66,7 +66,7 @@ function windowSize() {
 function place() {
   const size = windowSize();
   if (card.pos) return shared.setupWin.setBounds(overlayDrag.clampToScreen(card.pos.x, card.pos.y, size.width, size.height));
-  placeOnGame(shared.setupWin, { fx: PLACE_FX, fy: PLACE_FY, anchor: 'top-left', ...size });
+  placeOnGame(shared.setupWin, { fx: PLACE_XH, perHeight: true, fy: PLACE_FY, anchor: 'top-left', ...size });
 }
 
 const drag = overlayDrag.createWindowDrag({ getWin: () => shared.setupWin, onMoved: (b) => (card.pos = { x: b.x, y: b.y }) });

@@ -148,7 +148,7 @@ function cleanFields(out, before) {
   // --- slot: display --- (ultrawide mode moves where the overlays open)
   if (out.display !== undefined) {
     const mode = isObj(out.display) ? out.display.ultrawide : undefined;
-    const ok = mode === 'auto' || mode === 'always' || mode === 'never';
+    const ok = mode === 'auto' || mode === 'never';
     out.display = { ...(isObj(out.display) ? out.display : {}), ultrawide: ok ? mode : 'auto' };
   }
 

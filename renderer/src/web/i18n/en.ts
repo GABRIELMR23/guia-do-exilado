@@ -347,9 +347,8 @@ export const EN: Record<string, string> = {
   'sess.set.idle.d': 'No keyboard or mouse use. On a controller, no area change and no passive change.',
   'sess.set.min': '{n} min',
   'uw.title': 'Ultrawide mode',
-  'uw.desc': 'Keeps the overlays inside the middle 16:9 area, like the game\'s interface.',
+  'uw.desc': 'Leaves out the black bars the game shows on screens wider than 21:9.',
   'uw.mode.auto': 'Automatic',
-  'uw.mode.always': 'Always',
   'uw.mode.never': 'Never',
   // --- slot: whiteboard ---
   'wb.title': 'Whiteboard',

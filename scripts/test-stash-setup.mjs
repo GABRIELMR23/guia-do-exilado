@@ -240,6 +240,15 @@ for (const bad of [null, 'x', { v: 2, index: 5 }, { v: 1, index: 99, skipped: [0
   ok(shared.setupWin.getBounds().height > before.height && shared.setupWin.getBounds().x === before.x, 'cresce com a lista sem sair do lugar');
   card.updateSetupCard(null);
   ok(!shown(), 'fecha quando acaba');
+  for (const [width, bar] of [[2560, 0], [3440, 0], [5120, 832]]) {
+    const screen = rect(0, 0, width, 1440);
+    desk.plugMonitor([screen]);
+    desk.gameWindow = screen;
+    card.updateSetupCard({ phase: 'step' });
+    await desk.wait(500);
+    ok(Math.abs(shared.setupWin.getBounds().x - bar - 906) <= 1, `cartão ao lado do baú em ${width}x1440: ${shared.setupWin.getBounds().x}`);
+    card.updateSetupCard(null);
+  }
 }
 
 done();

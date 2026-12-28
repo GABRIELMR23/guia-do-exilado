@@ -77,9 +77,15 @@ same([classifyScreen(fire, 1080).kind, classifyScreen(fire, 1080).lines.length],
 const nr = namesRegion(1920, 1080);
 ok(fire.every((l) => l.x > nr.x && l.x + l.w < nr.x + nr.width && l.y > nr.y && l.y + l.h < nr.y + nr.height), 'Remnant: a segunda leitura cobre todos os nomes');
 same(namesRegion(5120, 2160, 640).x - 640, namesRegion(3840, 2160).x, 'Remnant: ultrawide');
+// 5120x2160: the Ritual and Well windows move right with the screen, the Remnant's list stays at the edge.
 const wide = (l) => ({ ...l, x: l.x + 640 });
-same([classifyScreen(ritLines.map(wide), 2160, 640).kind, classifyScreen([...list, ...chat].map(wide), 2160, 640).lines.length], ['ritual', 3], 'ultrawide: painéis a partir da área 16:9');
-same([panelRegion(5120, 2160, 640).x, Math.round(ritualGrid(null, 5120, 2160, null, 640).x - 640)], [640, 617], 'ultrawide: área e grade deslocadas');
+const WIDE = { left: 0, mid: 640 };
+same([classifyScreen(ritLines.map(wide), 2160, WIDE).kind, classifyScreen([corner, ...wellTexts].map(wide), 2160, WIDE).kind], ['ritual', 'well'], 'ultrawide: Ritual e Well no meio');
+same([classifyScreen([...list, ...chat], 2160, WIDE).lines.length, classifyScreen(list.map(wide), 2160, WIDE).kind], [3, 'none'], 'ultrawide: Remnant na borda');
+same(classifyScreen(list.map(wide), 2160, { left: 640, mid: 1280 }).lines.length, 3, 'mais largo que 21:9: Remnant depois da barra preta');
+same([panelRegion(5120, 2160, WIDE).x, panelRegion(5120, 2160, WIDE).width, Math.round(ritualGrid(null, 5120, 2160, null, 640).x - 640)], [0, 640 + 2592, 617], 'ultrawide: a área lida vai da borda até as janelas do meio');
+const tall = (l) => ({ ...l, x: l.x - 192 });
+same([classifyScreen(ritLines.map(tall), 2160, { mid: -192 }).kind, panelRegion(3456, 2160, { mid: -192 }).x], ['ritual', 0], '16:10: Ritual mais à esquerda');
 same(classifyScreen(null, 2160).kind, 'none', 'sem texto: nenhuma');
 const panel = panelRegion(...UHD);
 ok(panel.x === 0 && panel.y === 216 && panel.width === 2592 && panel.y + panel.height < 2160, 'área lida: começa abaixo da pílula');
@@ -93,7 +99,7 @@ same(ritualGrid(rit.header, 1000, 1000, { cellFrac: 0.05, top: 0.2, left: 0.1 })
 const near = (a, b) => Math.abs(a.x - b.x) < 0.02 * b.cell && Math.abs(a.y - b.y) < 0.02 * b.cell;
 for (const [dx, dy] of [[22, 0], [0, -22], [135, 40], [-60, 0]]) ok(near(ritualGrid({ ...rit.header, x: rit.header.x + dx, y: rit.header.y + dy }, ...UHD, null), loose), `título lido fora do lugar (${dx}, ${dy}): a grade fica no lugar fixo`);
 const wideHeader = { ...rit.header, x: rit.header.x + 640 + 120 };
-ok(near(ritualGrid(wideHeader, 5120, 2160, null, 640), { ...loose, x: loose.x + 640 }), 'título fora do lugar no ultrawide: lugar fixo depois da faixa');
+ok(near(ritualGrid(wideHeader, 5120, 2160, null, 640), { ...loose, x: loose.x + 640 }), 'título fora do lugar no ultrawide: lugar fixo no meio');
 same(ritualGrid(wideHeader, 5120, 2160, { left: 0.2 }, 640).x, 1024, 'título fora do lugar: a grade calibrada continua valendo');
 const slot = wellSlot(well.header, ...UHD);
 ok(slot.x < 1138 && slot.x + slot.width > 1370 && slot.y < 515 && slot.y + slot.height > 940, `lugar do item no Well: ${JSON.stringify(slot)}`);
@@ -104,7 +110,7 @@ const mid = { x: slot.x + slot.width / 2, y: slot.y + slot.height / 2 };
 same([overWellSlot(mid, ...UHD), overWellSlot({ x: slot.x - 20, y: mid.y }, ...UHD), overWellSlot({ x: mid.x, y: slot.y + slot.height + 20 }, ...UHD)], [true, false, false], 'mouse no quadradinho do item');
 same([overWellSlot({ x: mid.x / 2, y: mid.y / 2 }, 1920, 1080), overWellSlot({ x: mid.x + 640, y: mid.y }, 5120, 2160, 640), overWellSlot(mid, 5120, 2160, 640)], [true, true, false], 'mouse no item: 1080p e ultrawide');
 const tip = [L('+61 TO MAXIMUM ENERGY SHIELD', 1000, 700, 510, 31), L('KAMASAN TIARA', 1150, 240, 210, 31)];
-const hidden = classifyScreen([...wellTexts.slice(1), ...tip, ...chat], 2160, 0, true);
+const hidden = classifyScreen([...wellTexts.slice(1), ...tip, ...chat], 2160, {}, true);
 same([hidden.kind, hidden.lines.map((l) => l.t)], ['well', wellTexts.slice(1, 4).map((l) => l.t)], 'item copiado e título tapado: só as três opções');
 same(classifyScreen([...wellTexts.slice(1), ...chat], 2160).kind, 'none', 'sem título e sem item copiado: nenhuma janela');
 const file = (n) => fs.readFileSync(path.join(root, 'scripts/fixtures/items', n), 'utf8');

@@ -1092,7 +1092,7 @@ export interface StashShow {
   clientW: number;
   clientH: number;
   game: boolean;
-  // Physical px of the empty side band on an ultrawide screen (the stash panel starts after it).
+  // Physical px of the black bar on a screen wider than 21:9 (the stash panel starts after it).
   bandX?: number;
 }
 // In the page's CSS px.
@@ -1251,7 +1251,7 @@ export interface RewardsScanPayload {
   error: string;
   imgW: number;
   imgH: number;
-  // Where the game's 16:9 area starts in the picture (ultrawide screens).
+  // How far a wide screen moves the game's window to the right in the picture.
   left?: number;
   // Well: its options; Remnant: the reward list.
   lines: RewardsScanLine[];
