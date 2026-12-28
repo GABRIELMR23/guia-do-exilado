@@ -4,7 +4,6 @@ import { TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
 import { TrimmedIconDirective } from './trimmed-icon.directive';
 import { FLUXES, OMENS, essenceType, isLord, maxSockets } from './craft-engine';
-import { CraftPriceComponent } from './craft-price.component';
 import type { Material, Omen } from './craft-types';
 import { CraftState, Group } from './craft.state';
 
@@ -13,7 +12,7 @@ type MatTab = 'currencies' | 'marks' | 'catalysts' | 'emotions' | 'essences' | '
 @Component({
   selector: 'app-craft-materials',
   host: { style: 'display: contents' },
-  imports: [TPipe, IconComponent, TrimmedIconDirective, CraftPriceComponent],
+  imports: [TPipe, IconComponent, TrimmedIconDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './craft-materials.component.html',
   styleUrls: ['./shared.scss', './craft-materials.component.scss'],
@@ -100,9 +99,6 @@ export class CraftMaterialsComponent {
     this.state.onlyUsable.set(on);
     this.state.savePref('gde.craft.usable', on ? '1' : '');
   }
-
-  // Only the one in hand: opening this card under the mouse would push the list away. The tooltip covers the hover.
-  protected readonly focus = this.state.sel;
 
   protected readonly omenList = computed(() => OMENS);
 

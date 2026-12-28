@@ -373,7 +373,6 @@ function use(src: CraftItem, data: CraftClassData, mat: Material, omens: Omen[],
         if (!out) return fail(has('light') ? 'craft.err.noDesecrated' : side ? 'craft.err.noSideMods' : 'craft.err.noRemovable');
         removed.push(out);
       }
-      if (item.rarity === 'magic' && !item.mods.length) item.rarity = 'normal';
       break;
     }
     case 'divine': {
