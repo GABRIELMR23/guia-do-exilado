@@ -36,6 +36,8 @@ export interface SavedModSel {
   avoid?: string[];
   // Mode "atleast": how many of the wanted mods.
   needN?: number;
+  // Highest price in the regex, in one currency (id of the trade site).
+  price?: { max: number; currency: string };
 }
 
 export type MotionLevel = 'full' | 'lite' | 'off';
