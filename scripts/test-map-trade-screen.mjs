@@ -282,4 +282,15 @@ const relic = { ...emptySelection(), mods: { '#% increased maximum Honour': 20 }
   trade.patchFilters({ priceInRegex: false });
   same([trade.regexPrice(), open().trade.regexPrice(), trade.filters().priceMax], [null, null, 8], 'Mapas: a chave desligada fica guardada');
 }
+{
+  store.clear();
+  const { maps, trade, buttons } = open({ league: 'Dawn of War' });
+  maps.setMark(ABYSS, 'want');
+  await buttons.openTrade();
+  trade.patchFilters({ eightMods: true });
+  await buttons.openTrade();
+  same(copied[1], copied[0], 'Só com 8 mods: a regex do jogo não muda');
+  const ids = opened.map((u) => Object.values(searched(u).stats).flat().includes('pseudo.pseudo_number_of_affix_mods'));
+  same([ids, open().trade.filters().eightMods], [[false, true], true], 'a contagem vai para o Trade e a escolha fica guardada');
+}
 done();
