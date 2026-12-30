@@ -402,7 +402,7 @@ export const HELP_PT: HelpSection[] = [
           '**Cotações**: quanto cada moeda vale agora e quanto foi trocado por hora.',
           '**Começo de liga**: o que mais subiu e o que mais caiu na primeira semana das últimas ligas.',
           '**Flip**: o que dá para comprar e vender com ganho nas trocas do jogo.',
-          '**Pelo nome**: procure um único, gema, moeda ou base e veja o preço médio.',
+          '**Altas e quedas**: o que mais subiu e caiu em 7 dias. Também dá para procurar um único, gema, moeda ou base e ver o preço médio.',
           '**Gamble**: bases que valem um Orb of Chance.',
           '**Conversor**: converte valores entre moedas, por exemplo quantos Exalted valem um Divine.',
         ],

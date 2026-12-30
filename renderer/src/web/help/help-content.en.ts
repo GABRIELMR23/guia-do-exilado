@@ -402,7 +402,7 @@ export const HELP_EN: HelpSection[] = [
           '**Rates**: what each currency is worth now and how much was traded per hour.',
           '**League start**: what went up and down the most in the first week of the last leagues.',
           '**Flip**: what you can buy and sell for a gain in the in-game exchange.',
-          '**By name**: search a unique, gem, currency or base and see its average price.',
+          '**Ups and downs**: what rose and fell the most in 7 days. You can also search a unique, gem, currency or base and see its average price.',
           '**Gamble**: bases worth an Orb of Chance.',
           '**Converter**: converts values between currencies, for example how many Exalted Orbs a Divine Orb is worth.',
         ],
