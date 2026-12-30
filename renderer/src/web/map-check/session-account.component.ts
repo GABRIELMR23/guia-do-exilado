@@ -12,7 +12,7 @@ import { SessionGainService } from './session-gain.service';
   template: `
     <p>{{ 'sess.gain.account' | t }}</p>
     <div>
-      <input type="text" maxlength="46" [placeholder]="'pat.account.placeholder' | t" [attr.aria-label]="'pat.account.ask' | t" [ngModel]="draft()" (ngModelChange)="draft.set($event)" (keydown.enter)="save()" />
+      <input data-obs-private type="text" maxlength="46" [placeholder]="'pat.account.placeholder' | t" [attr.aria-label]="'pat.account.ask' | t" [ngModel]="draft()" (ngModelChange)="draft.set($event)" (keydown.enter)="save()" />
       <button class="btn small" (click)="save()">{{ 'pat.account.save' | t }}</button>
       @if (bad()) {
         <span role="alert">{{ 'pat.account.bad' | t }}</span>

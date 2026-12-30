@@ -9,7 +9,7 @@
   <div class="set-label">
     <span class="t">{{ 'set.log' | t }}</span>
     @if (log.file()) {
-      <span class="d"><code [title]="log.file()">{{ shortPath(log.file()) }}</code></span>
+      <span class="d"><code data-obs-private [title]="log.file()">{{ shortPath(log.file()) }}</code></span>
     } @else {
       <span class="d">{{ 'set.log.none' | t }}</span>
     }

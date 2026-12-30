@@ -445,7 +445,7 @@
           <span class="d" [class.warn]="accountBad()">{{ (accountBad() ? 'castles.account.bad' : 'castles.set.account.d') | t }}</span>
         </div>
         <div class="set-ctrl">
-          <input type="text" spellcheck="false" autocomplete="off" [placeholder]="castlesAccount()" [style.width.rem]="13" [value]="state.c().castles.account" [attr.aria-label]="'castles.account' | t" [attr.aria-invalid]="accountBad()" (change)="setCastlesAccount($event)" />
+          <input type="text" spellcheck="false" autocomplete="off" data-obs-private [placeholder]="castlesAccount()" [style.width.rem]="13" [value]="state.c().castles.account" [attr.aria-label]="'castles.account' | t" [attr.aria-invalid]="accountBad()" (change)="setCastlesAccount($event)" />
         </div>
       </div>
       <label class="set-row">

@@ -142,7 +142,7 @@
       @if (!full()) {
         <div class="form">
           <input type="text" maxlength="23" [placeholder]="'svc.link.character' | t" [ngModel]="character()" (ngModelChange)="character.set($event)" />
-          <input type="text" maxlength="37" [placeholder]="'svc.link.account' | t" [ngModel]="account()" (ngModelChange)="account.set($event)" />
+          <input data-obs-private type="text" maxlength="37" [placeholder]="'svc.link.account' | t" [ngModel]="account()" (ngModelChange)="account.set($event)" />
           @if (leagueOptions().length) {
             <select [ngModel]="linkLeague()" (ngModelChange)="linkLeague.set($event)" [attr.aria-label]="'svc.league' | t">
               @for (o of leagueOptions(); track o.value) {

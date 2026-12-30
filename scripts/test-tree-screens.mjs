@@ -37,6 +37,7 @@ installTsHarness({
     '../background/data.service': { DataService },
     '../../background/data.service': { DataService },
     '../background/obs-app-view.service': { ObsAppViewService },
+    '../../background/obs-app-view.service': { ObsAppViewService },
     '../background/pob.service': { PobService, CHARACTER_PROFILE_ID: 'character' },
     '../../background/pob.service': { PobService },
     '../builds/follow/card/follow-gem-data': { FollowGemData },
@@ -92,6 +93,7 @@ provide(PobService, pob);
 provide(DataService, { load: async () => undefined, loaded: () => true, gameName: (n) => n });
 provide(I18n, { t: (k) => k });
 provide(DestroyRef, { onDestroy: () => undefined });
+provide(ObsAppViewService, { copyCanvas: () => ({ src: () => '', update: () => undefined }) });
 const web = '../renderer/src/web/';
 
 // ---------- Followed build: names, class start and ascendancy ----------
@@ -152,7 +154,6 @@ const web = '../renderer/src/web/';
 // ---------- Alt+T: which stage opens ----------
 {
   provide(ConfigService, { config: () => ({ hotkeys: {}, tree: { pos: null } }) });
-  provide(ObsAppViewService, { recording: () => false });
   const { TreeOverlayComponent } = await import(web + 'passive-tree/tree-overlay.component.ts');
   pending = [];
   const c = new TreeOverlayComponent();

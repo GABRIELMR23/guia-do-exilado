@@ -51,13 +51,13 @@
     <div class="h">
       {{ 'castles.side.mine' | t }}
       @if (svc.account() && !editing()) {
-        <small [title]="svc.account()">{{ svc.mine().length }} · <button type="button" class="link-btn" (click)="edit()">{{ 'castles.mine.changeShort' | t }}</button></small>
+        <small data-obs-private [title]="svc.account()">{{ svc.mine().length }} · <button type="button" class="link-btn" (click)="edit()">{{ 'castles.mine.changeShort' | t }}</button></small>
       }
     </div>
     @if (!svc.account() || editing()) {
       <p class="ask">{{ 'castles.mine.askD' | t }}</p>
       <form (submit)="$event.preventDefault(); save()">
-        <input
+        <input data-obs-private
           type="text"
           [value]="draft()"
           (input)="draft.set($any($event.target).value)"

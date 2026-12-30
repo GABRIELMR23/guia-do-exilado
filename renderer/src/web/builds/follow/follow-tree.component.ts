@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import type { FollowTree } from '../../../../../ipc/models';
 import { bridge, type Pob2Tree } from '../../background/bridge';
+import { ObsAppViewService } from '../../background/obs-app-view.service';
 import { PobService } from '../../background/pob.service';
 import { TPipe } from '../../i18n/i18n';
 import { IconComponent } from '../../ui/icon.component';
@@ -56,6 +57,7 @@ const DEMO_VERSION = 'demo';
         (dblclick)="onDouble($event)"
       >
         <canvas #cv [attr.aria-label]="'follow.tree.title' | t" role="img"></canvas>
+        <img class="obs-frame" [attr.src]="obsCopy.src() || null" alt="" aria-hidden="true" />
         @if (ascLabel()) {
           <button
             type="button"
@@ -150,6 +152,7 @@ export class FollowTreeComponent {
 
   private readonly box = viewChild<ElementRef<HTMLElement>>('box');
   private readonly cv = viewChild<ElementRef<HTMLCanvasElement>>('cv');
+  protected readonly obsCopy = inject(ObsAppViewService).copyCanvas(() => this.cv()?.nativeElement);
   private readonly bar = viewChild<ElementRef<HTMLElement>>('bar');
   private readonly tipEl = viewChild<ElementRef<HTMLElement>>('tipEl');
   private readonly width = signal(0);
@@ -244,6 +247,7 @@ export class FollowTreeComponent {
       const inset = bar ? bar.offsetTop + bar.offsetHeight + BAR_GAP : 0;
       const paint = { tree, nodes: this.nodes(), before: this.before(), startNode, set1: this.set1(), set2: this.set2(), attrs: this.attrs(), ascendancy: asc };
       this.frame = paintStageTree(cv, w, box.clientHeight, paint, this.view(), inset);
+      untracked(() => this.obsCopy.update());
     });
     // Once drawn its size is known: beside the mouse and inside the window.
     afterRenderEffect(() => {

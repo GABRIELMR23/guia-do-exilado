@@ -11,6 +11,7 @@ const { dlog } = require('../app/debug-log.cjs');
 const overlays = require('../windowing/overlays.cjs');
 const { gameBounds } = require('../windowing/game-place.cjs');
 const widgets = require('../windowing/widgets.cjs');
+const priceTip = require('../windowing/price-tip.cjs');
 
 const TICK_MS = 200;
 /** A window that was told to record but sent nothing yet is asked again (its page may not have been listening). */
@@ -89,7 +90,7 @@ function solidBackground(win) {
 function obsPlace(win) {
   if (!win || win.isDestroyed() || !isAppPage(win)) return null;
   // Trade requests show buyers' names and prices: never on stream.
-  if (win === shared.treqWin) return null;
+  if (win === shared.treqWin || priceTip.isTreqTip(win)) return null;
   const kind = widgetKind(win);
   if (win === shared.hudWin) {
     if (!hudWanted()) return null;
@@ -145,6 +146,7 @@ function hook(win) {
   win.on('move', push);
   win.on('resize', push);
   win.on('show', () => obsMirrorTick());
+  win.on('hide', () => obsMirrorTick());
   if (win === shared.mainWin) {
     win.on('focus', () => obsMirrorTick());
     win.on('blur', () => obsMirrorTick());
@@ -222,6 +224,8 @@ function startObs() {
   shared.obs.rendererDir = RENDERER_DIR;
   // New OBS client: every recording window sends a full frame of its page (later events are only changes).
   shared.obs.onConnect = () => {
+    // The mouse position too, even if it has not moved.
+    obsCursorLast = '';
     for (const [id, st] of recs) if (st.on) overlays.send(BrowserWindow.fromId(id), 'obs:app-snapshot', null);
   };
   app.on('browser-window-created', (_e, win) => hook(win));
