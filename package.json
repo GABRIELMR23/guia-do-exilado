@@ -20,6 +20,7 @@
     "test:craft-tactics": "node --no-warnings scripts/test-craft-tactics.mjs",
     "test:regex": "node --no-warnings scripts/test-mod-regex.mjs",
     "test:regex-all": "node --no-warnings scripts/test-mod-regex-all.mjs",
+    "test:regex-items": "node --no-warnings scripts/test-regex-items.mjs",
     "test:map-regex": "node --no-warnings scripts/test-map-regex.mjs",
     "test:guide-content": "node --no-warnings scripts/test-guide-content.mjs",
     "test:vendor": "node --no-warnings scripts/test-vendor-classes.mjs",

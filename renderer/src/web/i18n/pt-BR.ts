@@ -3895,7 +3895,7 @@ export const PT_BR: Record<string, string> = {
   'rxb.need.of': 'de {m}',
   'rxb.rx': 'Regex para o baú',
   'rxb.count': '{n} de {max}',
-  'rxb.warn.atleast': 'No baú, "pelo menos {n}" vira "qualquer um"; no trade fica certo.',
+  'rxb.warn.atleast': 'A busca não coube inteira: no baú, alguns itens com menos de {n} também acendem. No trade fica certo.',
   'rxb.warn.avoid': '"Não quero" na regex usa o ! do jogo (a confirmar no jogo).',
   'rxb.leftOne': '1 modificador ficou de fora da regex.',
   'rxb.leftMany': '{n} modificadores ficaram de fora da regex.',

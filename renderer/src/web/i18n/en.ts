@@ -3901,7 +3901,7 @@ export const EN: Record<string, string> = {
   'rxb.need.of': 'of {m}',
   'rxb.rx': 'Stash regex',
   'rxb.count': '{n} of {max}',
-  'rxb.warn.atleast': 'In the stash, "at least {n}" becomes "any"; trade gets it right.',
+  'rxb.warn.atleast': 'The search did not fit whole: in the stash, some items with fewer than {n} also light up. Trade gets it right.',
   'rxb.warn.avoid': '"Don\'t want" uses the game\'s ! in the regex (still to be confirmed in game).',
   'rxb.leftOne': '1 modifier was left out of the regex.',
   'rxb.leftMany': '{n} modifiers were left out of the regex.',

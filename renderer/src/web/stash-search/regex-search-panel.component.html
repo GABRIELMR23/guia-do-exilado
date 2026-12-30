@@ -118,9 +118,6 @@
     @for (w of warnings(); track w) {
       <p class="warn-line"><app-icon name="info" [size]="14" /><span>{{ w }}</span></p>
     }
-    @if (need() === 'atleast' && showNeed()) {
-      <p class="warn-line"><app-icon name="info" [size]="14" /><span>{{ 'rxb.warn.atleast' | t: { n: n() } }}</span></p>
-    }
     @if (hasAvoid()) {
       <p class="warn-line"><app-icon name="info" [size]="14" /><span>{{ 'rxb.warn.avoid' | t }}</span></p>
     }

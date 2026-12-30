@@ -7,9 +7,9 @@ import { plainText } from '../background/plain-text';
 import { IconComponent } from '../ui/icon.component';
 import { SelectComponent, SelectOption } from '../ui/select.component';
 import { CLASS_ICON } from './regex';
-import { RegexBase, StatLine, hasMin, modTokens, statLines } from './mod-regex';
+import { type ModSearch, RegexBase, StatLine, hasMin, modTokens, statLines } from './mod-regex';
 import { minOf, possibleLines, rarityOptions, selectionSearch, needsBothSides } from './mod-search';
-import { ModKind, ModRegexStore, ModSelection, emptySelection } from './mod-regex.store';
+import { ModKind, ModRegexStore, ModSelection, defaultMinUses, startSelection } from './mod-regex.store';
 import { ModTradeService } from './mod-trade.service';
 import { BASE_CLASSES, BASE_CLASS_IDS } from './base-classes';
 import { RegexItemPicComponent } from './regex-item-pic.component';
@@ -110,7 +110,7 @@ export class ModRegexComponent {
   private readonly chosenBases = computed(() => (this.data()?.bases ?? []).filter((b) => this.sel().bases.includes(b.en)));
 
   protected setClass(cls: string): void {
-    this.state.patch('base', emptySelection(cls, this.sel().allMods));
+    this.state.patch('base', startSelection('base', cls, this.sel().allMods));
     this.baseQuery.set('');
     this.modQuery.set('');
   }
@@ -273,10 +273,10 @@ export class ModRegexComponent {
     return data ? modTokens(data, this.lang()) : null;
   });
 
-  protected readonly result = computed(() => {
+  protected readonly result = computed<ModSearch>(() => {
     const data = this.modData();
     const tokens = this.tokens();
-    if (!data || !tokens) return { text: '', over: false, cut: [] as string[] };
+    if (!data || !tokens) return { text: '', over: false, cut: [] };
     return selectionSearch({ kind: this.kind(), sel: this.sel(), data, tokens, lang: this.lang(), all: this.allMods(), price: this.trade.regexPrice() });
   });
 
@@ -296,14 +296,18 @@ export class ModRegexComponent {
     return [...keys].map((k) => this.keyName(k));
   });
 
-  protected readonly warnings = computed(() => (needsBothSides(this.sel(), this.picked()) ? [this.i18n.t('regex.mod.needBoth')] : []));
+  protected readonly warnings = computed(() => [
+    ...(needsBothSides(this.sel(), this.picked()) ? [this.i18n.t('regex.mod.needBoth')] : []),
+    ...(this.result().loose ? [this.i18n.t('rxb.warn.atleast', { n: Math.min(this.picked().length, this.sel().needN) })] : []),
+  ]);
 
-  protected readonly hasSelection = computed(() => {
+  private readonly hasPicks = computed(() => {
     const s = this.sel();
-    return !!(s.bases.length || s.rarity.length || Object.keys(s.mods).length || s.avoid.length || s.minUses || s.minItemLevel || s.attr);
+    return !!(s.bases.length || s.rarity.length || Object.keys(s.mods).length || s.avoid.length || s.minItemLevel || s.attr);
   });
+  private readonly hasSelection = computed(() => this.hasPicks() || !!this.sel().minUses);
 
-  protected readonly canClear = computed(() => this.hasSelection() || !!this.trade.regexPrice());
+  protected readonly canClear = computed(() => this.hasPicks() || this.sel().minUses !== defaultMinUses(this.kind()) || !!this.trade.regexPrice());
 
   protected readonly chips = computed<PanelChip[]>(() => {
     const s = this.sel();
@@ -350,7 +354,7 @@ export class ModRegexComponent {
   }
 
   protected reset(): void {
-    this.state.patch(this.kind(), emptySelection(this.sel().cls, this.sel().allMods));
+    this.state.patch(this.kind(), startSelection(this.kind(), this.sel().cls, this.sel().allMods));
     if (this.trade.regexPrice()) this.trade.setPrice({ max: 0 });
     if (this.state.fromSaved()?.kind === this.kind()) this.state.fromSaved.set(null);
     this.saveName.set('');
