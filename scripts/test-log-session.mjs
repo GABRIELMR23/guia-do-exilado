@@ -96,7 +96,7 @@ touch(A.file, Date.now() - 60_000);
 touch(B.file, Date.now() - 120_000);
 
 await test('IPC channels are registered', () => {
-  assert.deepEqual(Object.keys(fake.handlers).sort(), ['log:candidates', 'log:pick', 'log:restart', 'log:status']);
+  assert.deepEqual(Object.keys(fake.handlers).sort(), ['log:candidates', 'log:last-level', 'log:pick', 'log:restart', 'log:status']);
 });
 
 await test('automatic mode: the most recent install is watched and the game state follows its history', async () => {

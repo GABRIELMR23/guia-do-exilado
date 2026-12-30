@@ -45,7 +45,7 @@
                 <td class="num up"><app-eco-amount [text]="'+' + eco.fmt(p.sell - p.buy)" [src]="src" [name]="cur" /></td>
                 <td class="num up">{{ h.pct(p.m) }}</td>
                 <td class="num">{{ h.num(p.vh) }}</td>
-                <td><app-eco-bars [value]="p.conf" /></td>
+                <td><app-eco-confidence [value]="p.conf" /></td>
               </tr>
             } @empty {
               <tr>
@@ -72,7 +72,7 @@
                 <td class="grow"><app-eco-item [src]="h.itemIcon(id)" [name]="h.name(id)" /></td>
                 <td><app-eco-route [loop]="l" /></td>
                 <td class="num up">{{ h.pct(l.gain) }}</td>
-                <td><app-eco-bars [value]="l.conf" /></td>
+                <td><app-eco-confidence [value]="l.conf" /></td>
               </tr>
             } @empty {
               <tr>
@@ -102,7 +102,7 @@
                 <td><span [class]="'verdict v-' + r.verdict">{{ 'eco2.verdict.' + r.verdict | t }}</span></td>
                 <td class="num" [class.up]="(r.c24 ?? 0) > 0" [class.down]="(r.c24 ?? 0) < 0">{{ h.pct(r.c24) }}</td>
                 <td class="num" [class.up]="(r.c7 ?? 0) > 0" [class.down]="(r.c7 ?? 0) < 0">{{ h.pct(r.c7) }}</td>
-                <td><app-eco-bars [value]="r.conf" /></td>
+                <td><app-eco-confidence [value]="r.conf" /></td>
               </tr>
             } @empty {
               <tr>

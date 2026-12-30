@@ -1476,8 +1476,8 @@ const DEFAULT_CONTENT_REPO = 'zahduk/guia-do-exilado-conteudo';
 const COMMIT_AUTHOR = { name: 'zahduk', email: '21095867+zahduk@users.noreply.github.com' };
 // Cloudflare stops the work after an answer at about 30 s: a lock older than this was left by a run that died.
 const FEED_LOCK = 60e3;
-// The free plan allows 50 outside calls per run; the tree, the commit, the branch and Discord take the rest.
-const UPLOADS_PER_RUN = 40;
+// The free plan allows 50 database queries per run, and each upload takes two; the rest of the run needs the others.
+const UPLOADS_PER_RUN = 14;
 const SIGN_PREFIX = 'guia-do-exilado content v1\n';
 const missingTable = (err) => /no such table/i.test(String(err && err.message));
 
@@ -1577,7 +1577,9 @@ async function contentQueue(c, request, user) {
     "SELECT c.id, c.kind, COALESCE(json_extract(c.live_meta, '$.entry.title'), json_extract(c.live_meta, '$.entry.name')) AS title, c.live_at, r.name AS by_name " +
       'FROM content c JOIN creators r ON r.discord_id = c.owner_id WHERE c.live_body IS NOT NULL ORDER BY c.live_at DESC LIMIT 2000',
   ).all();
+  const feed = await DB.prepare('SELECT done_seq >= seq AS done, lock_until > ? AS running FROM content_feed WHERE id = 1').bind(c.now).first();
   return json({
+    sync: !feed || feed.done ? 'done' : feed.running ? 'busy' : 'failed',
     live: live.results.map((r) => ({ id: r.id, kind: r.kind, title: r.title, liveAt: r.live_at, by: r.by_name })),
     items: rows.results.map((r) => ({
       ...contentOut(r),
@@ -2122,16 +2124,29 @@ async function partnerCommand(c, who, data) {
   };
   const name = read('nome', () => proseOf(o.nome, 2, 40, 'name'));
   const profile = o.perfil == null ? null : read('perfil', () => field(String(o.perfil).toLowerCase(), CREATOR_RE));
-  const links = ['twitch', 'youtube'].map((k) => (o[k] ? read(k, () => field(linkOf(o[k], k).url, PARTNER_HOSTS[k])) : ''));
+  // null keeps the saved link; "-" removes it.
+  const linkIn = (k) => {
+    const text = String(o[k] ?? '').trim();
+    if (!text) return null;
+    return text === '-' ? '' : read(k, () => field(linkOf(text, k).url, PARTNER_HOSTS[k]));
+  };
+  const links = ['twitch', 'youtube'].map(linkIn);
   if (wrong.length) return ephemeral(wrong.join('\n'));
   // Someone who left with /desligar and came back: what stayed on the air is theirs again.
   const left = `gone:${profile}`;
   try {
     await DB.batch([
-      ...(profile ? [DB.prepare('UPDATE content SET owner_id = ? WHERE owner_id = ?').bind(id, left), DB.prepare('DELETE FROM creators WHERE discord_id = ?').bind(left)] : []),
+      ...(profile
+        ? [
+            DB.prepare('UPDATE content SET owner_id = ? WHERE owner_id = ?').bind(id, left),
+            // The row that stayed has the links, so it takes the place of a newer one.
+            DB.prepare('DELETE FROM creators WHERE discord_id = ?1 AND EXISTS (SELECT 1 FROM creators WHERE discord_id = ?2)').bind(id, left),
+            DB.prepare('UPDATE creators SET discord_id = ? WHERE discord_id = ?').bind(id, left),
+          ]
+        : []),
       DB.prepare(
-        "INSERT INTO creators (discord_id, slug, name, role, twitch, youtube, updated_at) VALUES (?, ?, ?, 'partner', ?, ?, ?) ON CONFLICT (discord_id) DO UPDATE SET " +
-          "name = excluded.name, role = 'partner', twitch = excluded.twitch, youtube = excluded.youtube, updated_at = excluded.updated_at" +
+        "INSERT INTO creators (discord_id, slug, name, role, twitch, youtube, updated_at) VALUES (?1, ?2, ?3, 'partner', COALESCE(?4, ''), COALESCE(?5, ''), ?6) ON CONFLICT (discord_id) DO UPDATE SET " +
+          "name = excluded.name, role = 'partner', twitch = COALESCE(?4, twitch), youtube = COALESCE(?5, youtube), updated_at = excluded.updated_at" +
           (profile ? ', slug = excluded.slug' : ''),
       ).bind(id, profile || publicId(), name, ...links, c.now),
       ...(profile
@@ -2885,8 +2900,8 @@ export const COMMANDS = [
       userOpt(),
       opt(STRING, 'nome', 'Nome que aparece no guia', 'Name shown in the guide', { min_length: 2, max_length: 40 }),
       opt(STRING, 'perfil', 'Perfil que já existe no app (ex.: zahduk)', 'Profile already in the app (e.g. zahduk)', { required: false, max_length: 30 }),
-      opt(STRING, 'twitch', 'Link da Twitch', 'Twitch link', { required: false, max_length: 200 }),
-      opt(STRING, 'youtube', 'Link do YouTube', 'YouTube link', { required: false, max_length: 200 }),
+      opt(STRING, 'twitch', 'Link da Twitch (- para tirar)', 'Twitch link (- to remove)', { required: false, max_length: 200 }),
+      opt(STRING, 'youtube', 'Link do YouTube (- para tirar)', 'YouTube link (- to remove)', { required: false, max_length: 200 }),
     ]),
     sub('remover', 'A pessoa não pode mais enviar', 'The person can no longer send', [userOpt()]),
   ]),

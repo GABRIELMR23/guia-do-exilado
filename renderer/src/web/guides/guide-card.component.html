@@ -13,7 +13,7 @@
   </div>
   <div class="bd">
     <small class="kd">{{ 'guides.cat.' + guide.category | t }} · <b [class]="'lvl ' + guide.level" [title]="'guides.lvl.' + guide.level + '.d' | t">{{ 'guides.lvl.' + guide.level | t }}</b></small>
-    <h3><button type="button" class="open" (click)="state.open(guide)">{{ state.loc(guide.title) }}</button></h3>
+    <h3><button type="button" class="open" [attr.data-guide]="guide.id" (click)="state.open(guide)">{{ state.loc(guide.title) }}</button></h3>
     <p>{{ state.loc(guide.desc) }}</p>
     <div class="ft last">
       <span>{{ state.creator(guide.creator)?.name ?? '—' }} · {{ guide.readMin }} min</span>
@@ -26,9 +26,9 @@
       @if (state.isDone(guide.id)) {
         <span class="ok"><app-icon name="check" [size]="13" /> {{ 'guides.done' | t }}</span>
       } @else {
-        <button type="button" class="btn" (click)="state.open(guide)">{{ (stopped() > 0 ? 'guides.continue' : 'guides.read') | t }}</button>
+        <button type="button" class="btn" (click)="state.open(guide)">{{ (stopped() >= 0 ? 'guides.continue' : 'guides.read') | t }}</button>
       }
     </div>
-    <div class="bar" [class.none]="stopped() < 1"><i [style.width.%]="((stopped() + 1) / guide.chapters.length) * 100"></i></div>
+    <div class="bar" [class.none]="stopped() < 0"><i [style.width.%]="((stopped() + 1) / guide.chapters.length) * 100"></i></div>
   </div>
 </article>

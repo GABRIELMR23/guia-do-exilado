@@ -108,8 +108,8 @@ for (const lang of ['en', 'pt']) {
 
 // Numbers out of range never make an invalid or wrong search.
 for (const [label, s, want] of [
-  ['velocidade 150', { moveSpeed: 150 }, '"99% i.*mov"'],
-  ['velocidade 0.5', { moveSpeed: 0.5 }, '"\\d+% i.*mov"'],
+  ['velocidade 150', { moveSpeed: 150 }, '"99% increased mov"'],
+  ['velocidade 0.5', { moveSpeed: 0.5 }, '"\\d+% increased mov"'],
   ['velocidade negativa', { moveSpeed: -5 }, ''],
   ['velocidade NaN', { moveSpeed: NaN }, ''],
   ['nível de item 1000', { minItemLevel: 1000 }, '"m level: 99"'],
@@ -284,7 +284,7 @@ const importText = async (c, text) => {
 };
 
 const SAMPLE = [
-  { id: 'a', name: 'Botas rápidas', category: 'Vendedor', variants: ['"s: boo" "(3\\d|[4-9]\\d)% i.*mov"'], fav: true, sel: { ...vendorEmpty, classes: ['boots'], moveSpeed: 30 } },
+  { id: 'a', name: 'Botas rápidas', category: 'Vendedor', variants: ['"s: boo" "(3\\d|[4-9]\\d)% increased mov"'], fav: true, sel: { ...vendorEmpty, classes: ['boots'], moveSpeed: 30 } },
   { id: 'b', name: 'Anéis "vida" | (res)', category: 'Bases de itens', variants: ['"m life|ld res"', '"^\\+.*ills$"'], kind: 'base', sel: { cls: 'rings', bases: ['Iron Ring'], attr: '', rarity: ['rare'], mods: { '+# to maximum Life': 40 }, mode: 'all', minUses: 0, minItemLevel: 75, allMods: false } },
   { id: 'c', name: 'Tábua', category: 'Tablets', variants: ['"irradi"'], kind: 'tablet', fav: false },
   { id: 'd', name: 'Sem nada', category: '', variants: ['"x"'] },

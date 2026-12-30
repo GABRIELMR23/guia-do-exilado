@@ -137,8 +137,7 @@ kbd {
   margin-inline: -6px;
   padding: 0 6px;
   overflow: hidden auto;
-  scrollbar-width: thin;
-  scrollbar-color: #86603a transparent;
+  @include panel.scroll;
 }
 
 .chains,

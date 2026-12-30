@@ -52,7 +52,7 @@
     <span class="d">{{ 'set.price.account.d' | t }}</span>
   </div>
   <div class="set-ctrl">
-    <input class="text" [ngModel]="state.c().price.accountName" (change)="patchPrice({ accountName: $any($event.target).value.trim() })" [placeholder]="'set.price.account.ph' | t" />
+    <input data-obs-private class="text" [ngModel]="state.c().price.accountName" (change)="patchPrice({ accountName: $any($event.target).value.trim() })" [placeholder]="'set.price.account.ph' | t" />
   </div>
 </div>
 

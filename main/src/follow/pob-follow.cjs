@@ -162,14 +162,15 @@ function activeStageFromPobXml(xml, itemSetId = '', treeSetId = '') {
   const pick = (rows, id) => rows.find((r) => String(r.id) === id) ?? rows.find((r) => r.active) ?? rows[0] ?? null;
   const set = pick(items.sets, itemSetId);
   const spec = pick(data.treeSpecs, treeSetId);
+  const byId = new Map([...items.byId].map(([id, item]) => [id, { ...item, raw: items.rawById.get(id) }]));
   const stage = model.makeStage({
     id: 'character',
     title: '',
     groups: groupsOf(pick(data.skillSets, '')),
     tree: treeOf(spec),
-    items: itemsOf(set, items.byId),
+    items: itemsOf(set, byId),
   });
-  return { ...stage, jewels: jewelsOf(set, spec, items.byId), otherWeapons: otherWeaponsOf(set, items.byId) };
+  return { ...stage, jewels: jewelsOf(set, spec, byId), otherWeapons: otherWeaponsOf(set, byId) };
 }
 
 // Weapon sets 2 and 3, with PoB2's slot names: the engine tells which one the main skill uses.

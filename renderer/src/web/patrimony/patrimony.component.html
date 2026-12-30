@@ -20,7 +20,7 @@
           <div class="acct-edit">
             <label class="xs muted" for="pat-account">{{ 'pat.account.ask' | t }}</label>
             <div class="row">
-              <input id="pat-account" type="text" [placeholder]="'pat.account.placeholder' | t" [ngModel]="accountDraft()" (ngModelChange)="accountDraft.set($event)" (keydown.enter)="saveAccount()" maxlength="46" />
+              <input data-obs-private id="pat-account" type="text" [placeholder]="'pat.account.placeholder' | t" [ngModel]="accountDraft()" (ngModelChange)="accountDraft.set($event)" (keydown.enter)="saveAccount()" maxlength="46" />
               <button class="btn" (click)="saveAccount()" [disabled]="saving()">{{ 'pat.account.save' | t }}</button>
             </div>
             @if (accountBad()) {

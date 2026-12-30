@@ -124,6 +124,7 @@ export class CompareTabComponent {
     const my = ++this.store.runSeq;
     this.store.resultFor = this.pob.loadedBuild();
     this.store.refusal = '';
+    if (this.pob.weaponsUnused()) return this.result.set(null);
     const res = await this.pob.evaluateText(raw);
     // A newer item was sent meanwhile: this older answer must not cover it.
     if (my !== this.store.runSeq) return;

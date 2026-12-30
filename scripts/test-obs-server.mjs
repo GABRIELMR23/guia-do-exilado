@@ -68,6 +68,77 @@ await test('lousa: só o desenho vai para a live, a barra de ferramentas fica de
   assert.match(r.body, /app-whiteboard \.wb-bar \{ display: none !important; \}/);
 });
 
+await test('na live só o nome da conta fica escondido, e os números aparecem', async () => {
+  const file = path.resolve(import.meta.dirname, '../renderer/src/web/background/obs-app-view.service.ts');
+  const [, body] = /export const maskPrivate = \(.*?\): string => (.*);/.exec(fs.readFileSync(file, 'utf8'));
+  const mask = vm.runInNewContext(`(text, el) => ${body}`);
+  const field = (inside) => ({ closest: (sel) => (sel === '[data-obs-private]' && inside ? {} : null) });
+  assert.equal(mask('10', field(false)), '10');
+  assert.equal(mask('Minha tablet', null), 'Minha tablet');
+  assert.equal(mask('Nome#1234', field(true)), '*********');
+  const web = path.resolve(import.meta.dirname, '../renderer/src/web');
+  const accounts = fs.readdirSync(web, { recursive: true }).filter((f) => /\.(html|component\.ts)$/.test(f)).flatMap((f) => fs.readFileSync(path.join(web, f), 'utf8').match(/<input[^>]*?(accountDraft|accountName|pat\.account\.placeholder|svc\.link\.account|castles\.account)[\s\S]*?>/g) ?? []);
+  assert.ok(accounts.length >= 5, `só ${accounts.length} campos de conta`);
+  for (const tag of accounts) assert.match(tag, /data-obs-private/, tag);
+  assert.match((await get('/')).body, /\[data-obs-private\]::placeholder/);
+});
+
+await test('mouse na live: realce, dica e balões são refeitos na página do OBS', async () => {
+  const { body } = await get('/');
+  assert.match(body, /classList\.add\(':hover'\)/);
+  assert.match(body, /showPopover\(\)/);
+  assert.match(body, /'\.obs-frame \{ display: block !important; \}'/, 'desenho da árvore não aparece');
+  const shell = fs.readFileSync(path.resolve(import.meta.dirname, '../renderer/src/web/shell/shell.component.scss'), 'utf8');
+  assert.doesNotMatch(shell, /\.side[^{]*:hover[^{]*\{|:not\(:hover\)/, 'menu voltou a abrir só com :hover');
+});
+
+await test('caixa do item de um pedido de compra nunca vai para a live', async () => {
+  const read = (f) => fs.readFileSync(path.resolve(import.meta.dirname, '..', f), 'utf8');
+  assert.match(read('main/src/server/obs-mirror.cjs'), /win === shared\.treqWin \|\| priceTip\.isTreqTip\(win\)\) return null/);
+  assert.match(read('renderer/src/web/trade-requests/requests-tip.ts'), /offStream: true/);
+  assert.match(read('renderer/src/web/price-check/trade/price-tip.component.ts'), /@if \(t\.offStream\) \{\s*<app-item-box class="tip rr-block"/);
+});
+
+await test('nome da conta vira asterisco em qualquer texto da live, e só ele', async () => {
+  const { accountNames, hideNames } = createRequire(import.meta.url)('../main/src/server/obs-names.cjs');
+  const names = accountNames({ price: { accountName: ' Lobo#4004 ' }, castles: { account: 'Lobo#4004' } });
+  assert.deepEqual(names, ['Lobo#4004'], 'a mesma conta nas duas configurações conta uma vez');
+  const hide = (v, n = names) => JSON.parse(hideNames(JSON.stringify(v), n));
+  const node = { tagName: 'b', attributes: { title: 'Dono: lobo#4004', class: 'Lobo#4004', src: 'data:image/webp;base64,Lobo' }, childNodes: [{ textContent: '\nLobo#4004, "3" castelos' }] };
+  assert.deepEqual(hide(node), { tagName: 'b', attributes: { title: 'Dono: *********', class: 'Lobo#4004', src: 'data:image/webp;base64,Lobo' }, childNodes: [{ textContent: '\n*********, "3" castelos' }] });
+  assert.deepEqual(hide({ texts: [{ id: 1, value: 'Lobo#4004' }], text: 'Lobo#4004' }), { texts: [{ id: 1, value: '*********' }], text: '*********' });
+  assert.deepEqual(hide({ textContent: 'GrandeLobo#4004 Lobo#40045 Lobo' }), { textContent: 'GrandeLobo#4004 Lobo#40045 Lobo' }, 'outra conta parecida continua');
+  assert.deepEqual(hide({ textContent: 'José (x)#1234' }, ['José (x)#1234']), { textContent: '*************' }, 'acento e sinais no nome');
+  assert.deepEqual(hide({ textContent: 'Lobo#4004' }, accountNames({})), { textContent: 'Lobo#4004' }, 'sem conta salva nada muda');
+  const sent = [];
+  ObsServer.prototype.publishApp.call({ clients: new Set([1]), getConfig: () => ({ price: { accountName: 'Lobo#4004' } }), broadcast: (t) => sent.push(t) }, 'main', '', { data: { textContent: 'Conta Lobo#4004' } });
+  assert.match(sent[0], /Conta \*{9}/);
+});
+
+await test('caminho mostrado na tela não leva a pasta do usuário do Windows', async () => {
+  const { shortPath } = await import('../renderer/src/web/settings/short-path.ts');
+  const { shortenPath } = createRequire(import.meta.url)('../main/src/pob/pob-discovery.cjs');
+  assert.equal(shortPath('C:\\Users\\Fulano\\Desktop\\PoB'), '…\\Desktop\\PoB');
+  assert.equal(shortPath('C:\\Users\\Fulano\\PoB'), '…\\PoB');
+  assert.equal(shortPath('D:\\Jogos\\PoE2\\logs\\Client.txt'), '…\\PoE2\\logs\\Client.txt');
+  for (const p of ['C:\\Users\\Fulano\\PoB', 'C:/Users/Fulano/AppData/Roaming/' + 'x'.repeat(60) + '/PoB']) assert.doesNotMatch(shortenPath(p), /Fulano/);
+  assert.equal(shortenPath('D:\\PoB'), 'D:\\PoB');
+});
+
+await test('regra de estilo que o navegador devolve vazia vai com o texto original', async () => {
+  const { restoreCss, absoluteUrls, focusRules } = await import('../renderer/src/web/background/obs-css.ts');
+  const good = '.a { color: red; }';
+  const page = { id: 1, childNodes: [{ id: 2, tagName: 'style', attributes: { _cssText: '.b { font-size: ; font-weight: ; }' } }, { id: 3, tagName: 'style', attributes: { _cssText: good } }, { id: 4, attributes: { _cssText: '.c { margin: ; }' } }] };
+  restoreCss(page, (id) => (id === 2 ? '.b{font:700 var(--x) serif}' : ''));
+  assert.deepEqual(page.childNodes.map((n) => n.attributes._cssText), ['.b{font:700 var(--x) serif}', good, '.c { margin: ; }']);
+  const base = 'gde://hud/index.html';
+  assert.equal(absoluteUrls('a{b:url(media/x.png) url("./y.png")}', base), 'a{b:url("gde://hud/media/x.png") url("gde://hud/y.png")}');
+  const grain = `a{b:url("data:image/svg+xml,%3Csvg filter='url(%23n)'/%3E")}`;
+  assert.equal(absoluteUrls(grain, base), grain);
+  assert.equal(focusRules('a:focus,b:focus-visible,c:focus-within,.focus-x{}'), 'a[data-obs-focus],b[data-obs-focus="key"],c:is([data-obs-focus], :has([data-obs-focus])),.focus-x{}');
+  assert.equal(absoluteUrls('a{b:url(data:x) url(#m) url("https://w.x/y")}', base), 'a{b:url(data:x) url(#m) url("https://w.x/y")}');
+});
+
 await test('link antigo de fonte individual (&only=) não desenha nada', async () => {
   const r = await get('/');
   assert.match(r.body, /if \(qs\.get\('only'\)\) return;[\s\S]*new EventSource/);
@@ -88,7 +159,7 @@ await test('fluxo manda a versão e cada janela com ordem, canto e fundo', async
   server.setLayer('w9', { x: 0, y: 0, w: 100, h: 50 }, 2, { round: 0, bg: '' });
   server.hideLayer('w9');
   const ev = events((await get(`/obs-api/events?key=${KEY}`, { waitMs: 300 })).body);
-  assert.deepEqual(ev[0], { event: 'ver', data: 16 });
+  assert.deepEqual(ev[0], { event: 'ver', data: 18 });
   const main = ev.find((e) => e.event === 'layer' && e.data.name === 'main').data;
   assert.deepEqual(main, { name: 'main', x: 10, y: 20, w: 1320, h: 822, z: 1, round: 8, bg: '#181613' });
   const item = ev.find((e) => e.event === 'layer' && e.data.name === 'w7').data;
@@ -134,7 +205,7 @@ await test('app fechado ou OBS desligado nas Configurações: as janelas saem da
   }
   const [, script] = /<script>([\s\S]*)<\/script>/.exec((await get('/')).body);
   const document = { getElementById: () => screen, createElement: element, head: element() };
-  vm.runInNewContext(script, { window: {}, document, location: { search: '?key=x', reload: () => page.reloads++ }, URLSearchParams, EventSource, addEventListener() {}, innerWidth: 1600, innerHeight: 900 });
+  vm.runInNewContext(script, { window: {}, document, location: { search: '?key=x', reload: () => page.reloads++ }, URLSearchParams, EventSource, setTimeout() {}, clearTimeout() {}, addEventListener() {}, innerWidth: 1600, innerHeight: 900 });
   const connect = async () => {
     for (const e of events((await get(`/obs-api/events?key=${KEY}`, { waitMs: 300 })).body)) page.source.get(e.event, e.data);
   };
@@ -147,6 +218,24 @@ await test('app fechado ou OBS desligado nas Configurações: as janelas saem da
   await connect();
   assert.equal(screen.kids.length, open, 'as janelas não voltam sozinhas');
   assert.equal(page.reloads, 0, 'a página recarrega sem precisar');
+});
+
+await test('dica com caminho de pasta (nome do Windows) não vai para a live', () => {
+  const web = path.resolve(import.meta.dirname, '../renderer/src/web');
+  const hints = fs.readdirSync(web, { recursive: true }).filter((f) => /\.(html|component\.ts)$/.test(f)).flatMap((f) => fs.readFileSync(path.join(web, f), 'utf8').match(/<[^>]*\[title\]="[^"]*(log\.file\(\)|pobPath)[^>]*>/g) ?? []);
+  assert.ok(hints.length >= 3, 'não achou as dicas');
+  for (const h of hints) assert.match(h, /data-obs-private/, h);
+});
+
+await test('a live não congela quando uma mudança chega atrasada, e janela fechada sai na hora', async () => {
+  const r = await get('/');
+  assert.match(r.body, /new rrweb\.Replayer\([^\n]*useVirtualDom: false/, 'mudança atrasada para a live na tela antiga');
+  assert.match(fs.readFileSync(path.resolve(import.meta.dirname, '../main/src/server/obs-mirror.cjs'), 'utf8'), /win\.on\('hide', \(\) => obsMirrorTick\(\)\)/);
+});
+
+await test('o que o jogador digita aparece na live antes do Enter', () => {
+  const file = path.resolve(import.meta.dirname, '../renderer/src/web/background/obs-app-view.service.ts');
+  assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /input: 'last'/);
 });
 
 await test('página troca o reprodutor a cada quadro completo (memória não cresce sem fim)', async () => {

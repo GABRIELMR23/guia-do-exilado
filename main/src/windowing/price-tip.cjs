@@ -111,8 +111,13 @@ function hideLiveTip() {
   if (priceTip.anchor === 'live') hidePriceTip();
 }
 
+// The tooltip window beside the trade requests card shows what a buyer wrote.
+function isTreqTip(win) {
+  return !!win && win === shared.priceTipWin && priceTip.anchor === 'treq';
+}
+
 function hideTreqTip() {
   if (priceTip.anchor === 'treq') hidePriceTip();
 }
 
-Object.assign(exports, { createPriceTipWindow, hidePriceTip, hideLiveTip, hideTreqTip, registerPriceTipIpc });
+Object.assign(exports, { createPriceTipWindow, hidePriceTip, hideLiveTip, hideTreqTip, isTreqTip, registerPriceTipIpc });

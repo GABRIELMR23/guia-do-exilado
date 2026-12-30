@@ -223,6 +223,9 @@
       }
       &.on {
         color: #e8c35a;
+        ::ng-deep svg {
+          fill: currentColor;
+        }
       }
     }
   }

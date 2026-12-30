@@ -167,10 +167,10 @@ export function fixTablet(data) {
   return data;
 }
 
-// Words of rare equipment names ("Carrion Slicer"), from the game Words table; the Portuguese ones are not known yet.
+// Words of rare equipment names ("Carrion Slicer"), from the game Words table; the Portuguese ones are only those seen on real items.
 const RARE_FIRST = [
   'Agony Apocalypse Armageddon Beast Behemoth Blight Blood Bramble Brimstone Brood Carrion Cataclysm Chimeric Corpse Corruption Damnation',
-  'Death Demon Dire Dragon Dread Doom Dusk Eagle Empyrean Fate Foe Gale Ghoul Gloom Glyph Golem Grim Hate Havoc Honour Horror Hypnotic',
+  'Death Demon Dire Dragon Dread Doom Dusk Eagle Empyrean Entropy Fate Foe Fulgent Gale Ghoul Gloom Glyph Golem Grim Hate Havoc Honour Horror Hypnotic',
   'Kraken Loath Maelström Maelstrom Mind Miracle Morbid Oblivion Onslaught Pain Pandemonium Phoenix Plague Rage Rapture Rift Rune Skull',
   'Sol Soul Sorrow Spirit Storm Tempest Torment Vengeance Victory Viper Vortex Woe Wrath',
 ].flatMap((l) => l.split(' '));
@@ -190,9 +190,11 @@ const RARE_SECOND = [
   'Fang Gutter Razor Saw Scalpel Scratch Slicer Spiker Hook Cut Wound',
   'Arch Barrage Breeze Fletch Guide Rain Reach Siege Strike Thunder Twine Volley Wind',
   'Bliss Delight Gaze Glimmer Glint Hope Joy Light Lustre Prize Gleam Facet',
-  'Core Device Flame Gear Tool Vessel Lure Trap Spring',
+  'Core Device Flame Gear Tool Vessel Lure Trap Spring Blood Creed Ember Nock Ornament Solace',
 ].flatMap((l) => l.split(' '));
-const RARE_NAMES = { en: { first: RARE_FIRST, second: RARE_SECOND }, pt: { first: [], second: [] } };
+const RARE_FIRST_PT = 'Hipnótica Infestação Vingança Terrível Empyreano Tormento Praga Dragão Pavor Mágoa Fúria Sina Gigante Águia'.split(' ');
+const RARE_SECOND_PT = 'Viseira Penacho Fronte Nó Condutor Cobertura Sufocador Aperto Chuva Brisa Alcance Domo Estrela Coração'.split(' ');
+const RARE_NAMES = { en: { first: RARE_FIRST, second: RARE_SECOND }, pt: { first: RARE_FIRST_PT, second: RARE_SECOND_PT } };
 
 // The trade site's base list (saved by the app); a base it does not know is not offered. Missing file: every base stays.
 const TRADE_DATA = process.env.TRADE_DATA || path.join(process.env.APPDATA ?? '', 'guia-do-exilado', 'price-data', 'trade-data-en.json');
@@ -486,7 +488,7 @@ export function withCraftLines(id, data) {
     const own = new Set(data.mods.flatMap((m) => [...m[lang], ...(m.alt ?? []).flatMap((a) => a[lang])]).map((l) => l.toLowerCase()));
     for (const f of craftFiles(id)) {
       const d = JSON.parse(fs.readFileSync(path.join(craftDir, f), 'utf8'));
-      for (const row of [...d.mods, ...(d.desecrated ?? []), ...(d.sockets ?? []), ...(d.essences ?? []), ...(d.alloys ?? []), ...(d.sources ?? []).flatMap((s) => s.rows)]) {
+      for (const row of [...d.mods, ...(d.desecrated ?? []), ...(d.sockets ?? []), ...(d.essences ?? []), ...(d.alloys ?? []), ...(d.liquids ?? []), ...(d.sources ?? []).flatMap((s) => s.rows)]) {
         for (const l of String(row[lang] ?? '').split('\n').map((x) => template(x))) if (l && !own.has(l.toLowerCase())) extra[lang].add(l);
       }
     }
@@ -529,11 +531,11 @@ function save(id, data, opts) {
   console.log(`${id}: ${data.bases.length} bases, ${data.mods.length} mods`);
 }
 
-// No network: the lists stay as they are and only the lines to avoid are read again.
+// No network: the lists stay as they are and only the lines and rare names to avoid are read again.
 function refreshAvoid() {
   for (const id of Object.keys(SETS)) {
     const data = JSON.parse(fs.readFileSync(path.join(outDir, `${id}.json`), 'utf8'));
-    save(id, data, { noBases: !data.bases.length });
+    save(id, data.names && id !== 'tablet' ? { ...data, names: RARE_NAMES } : data, { noBases: !data.bases.length });
   }
 }
 

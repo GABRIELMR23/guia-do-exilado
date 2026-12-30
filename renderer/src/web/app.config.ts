@@ -54,8 +54,7 @@ export const appConfig: ApplicationConfig = {
       const updates = inject(UpdateService);
       const obsView = inject(ObsAppViewService);
       await Promise.all([data.load(), config.load(!isHudWindow() || !bridge.isElectron)]);
-      // Only the app has sensitive fields (Settings), so only it hides what is typed in OBS.
-      obsView.start(!isHudWindow());
+      obsView.start();
       if (isHudWindow()) return;
       await state.load();
       guide.init();

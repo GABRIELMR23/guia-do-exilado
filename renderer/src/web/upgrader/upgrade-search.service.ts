@@ -76,7 +76,7 @@ export class UpgradeSearchService {
   readonly pasteUrl = this.store.pasteUrl;
 
   // Another slot picked, or measured against another item: its results are not these.
-  private readonly resultFor = computed(() => `${this.selectedKey()}|${this.tempBaselineRaw()}`);
+  private readonly resultFor = computed(() => `${this.selectedKey()}|${this.pob.weaponSet()}|${this.tempBaselineRaw()}`);
   readonly result = computed(() => (this.store.resultKey() === this.resultFor() ? this.store.result() : null));
 
   readonly league = computed(() => this.leagueChoice() || this.trade.league());
@@ -89,7 +89,7 @@ export class UpgradeSearchService {
     return slots.find((s) => screenSlot(s.slot_name) === name && !s.node_id) ?? null;
   });
   readonly selectedKey = computed(() => slotKey(this.selectedSlot(), this.selectedNodeId()));
-  readonly canSearch = computed(() => !this.searching() && !this.loadingMeta() && !!this.activeSlot()?.supported);
+  readonly canSearch = computed(() => !this.pob.weaponsUnused() && !this.searching() && !this.loadingMeta() && !!this.activeSlot()?.supported);
 
   // A pasted temporary item replaces the slot's item in the search, so the option only follows the equipped unique.
   readonly slotUnique = computed(() => {
@@ -240,20 +240,11 @@ export class UpgradeSearchService {
   private profileKey(): string {
     const p = this.pob.activeProfile();
     // The character keeps the same id and file when pasted again; only the date tells.
-    return p ? `${p.id}:${this.store.pastedAt()}|${p.xmlPath}|${p.context}|${p.itemSetId ?? ''}|${p.treeSetId ?? ''}|${p.loadoutId ?? ''}|${p.skillId ?? ''}` : '';
+    return p ? `${p.id}:${this.store.pastedAt()}|${p.xmlPath}|${p.context}|${p.itemSetId ?? ''}|${p.treeSetId ?? ''}|${p.loadoutId ?? ''}|${p.skillId ?? ''}|${this.pob.weaponSet()}|${this.pob.weaponSkill()}` : '';
   }
 
   private buildOpts() {
-    const prof = this.pob.activeProfile();
-    return {
-      buildPath: prof?.xmlPath,
-      pobPath: this.pob.pobConfig().pobPath || undefined,
-      context: prof?.context,
-      itemSet: prof?.itemSetId || '',
-      treeSet: prof?.treeSetId || '',
-      loadout: prof?.loadoutId || '',
-      skill: prof?.skillId || '',
-    };
+    return this.pob.buildOpts(this.pob.activeProfile());
   }
 
   async loadMeta(): Promise<void> {
@@ -483,7 +474,7 @@ export class UpgradeSearchService {
 
   async runSearch(): Promise<void> {
     const slot = this.activeSlot();
-    if (!this.pob.activeProfile()?.xmlPath || !slot?.supported || this.searching()) return;
+    if (!this.pob.activeProfile()?.xmlPath || !slot?.supported || this.searching() || this.pob.weaponsUnused()) return;
     const positive = (v: number | null) => (v && v > 0 ? v : null);
     // Read now: the league may still have to be asked, and the player can change slot meanwhile.
     const opts = {
@@ -527,7 +518,7 @@ export class UpgradeSearchService {
   async runUrlSearch(): Promise<void> {
     const slot = this.activeSlot();
     const url = this.pasteUrl().trim();
-    if (!this.pob.activeProfile()?.xmlPath || !slot || !url || this.searching()) return;
+    if (!this.pob.activeProfile()?.xmlPath || !slot || !url || this.searching() || this.pob.weaponsUnused()) return;
     if (!TRADE_SEARCH_LINK_RE.test(url)) {
       this.error.set(this.i18n.t('pob.up.url.invalid'));
       return;

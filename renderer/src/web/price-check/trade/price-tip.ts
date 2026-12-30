@@ -63,6 +63,8 @@ export interface TipItem {
   title: string[];
   rarity: 'normal' | 'magic' | 'rare' | 'unique' | 'currency' | 'gem';
   sections: TipLine[][];
+  /** Has what a buyer wrote: the box is never recorded for OBS (rr-block). */
+  offStream?: boolean;
 }
 
 /** "[Resistances|Fire Resistance]" → "Fire Resistance"; "[Armour]" → "Armour". */

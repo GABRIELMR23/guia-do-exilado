@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
+import { PobService } from '../background/pob.service';
 import { TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
 import { EMPTY_CARD, cardOfEquipped } from './item-card';
@@ -19,7 +20,9 @@ import { UpgraderGearService } from './upgrader-gear.service';
       @if (options()) {
         <app-search-options (linkSearch)="linkSearch.emit()" />
       }
-      @if (s.kind === 'flask' || s.kind === 'charm') {
+      @if (pob.weaponsUnused()) {
+        <p class="note">{{ 'weapons.unused' | t: { n: pob.weaponSetInUse() } }}</p>
+      } @else if (s.kind === 'flask' || s.kind === 'charm') {
         <p class="note">{{ 'upg.noFlask' | t }}</p>
       } @else {
         <app-search-filters />
@@ -89,6 +92,7 @@ import { UpgraderGearService } from './upgrader-gear.service';
 export class GearPanelComponent {
   protected readonly gear = inject(UpgraderGearService);
   protected readonly search = inject(UpgradeSearchService);
+  protected readonly pob = inject(PobService);
   readonly find = output<void>();
   readonly test = output<void>();
   readonly linkSearch = output<void>();
@@ -98,6 +102,7 @@ export class GearPanelComponent {
     const it = this.gear.selected()?.item;
     return it ? cardOfEquipped(it) : EMPTY_CARD;
   });
+
 
   protected toggle(): void {
     this.options.update((v) => !v);

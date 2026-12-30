@@ -36,6 +36,8 @@ export interface SavedModSel {
   avoid?: string[];
   // Mode "atleast": how many of the wanted mods.
   needN?: number;
+  // Highest price in the regex, in one currency (id of the trade site).
+  price?: { max: number; currency: string };
 }
 
 export type MotionLevel = 'full' | 'lite' | 'off';
@@ -112,6 +114,8 @@ export interface FollowItem {
   implicitCount: number;
   // Item art the source gives (poe.ninja, web.poecdn.com); the app's own art otherwise.
   icon?: string;
+  // Text of the item in Path of Building; only on the pasted character.
+  raw?: string;
 }
 
 export interface FollowTree {

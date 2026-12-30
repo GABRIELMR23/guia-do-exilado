@@ -1,82 +1,110 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TPipe } from '../i18n/i18n';
+import { ALL_TREES } from './atlas-art';
+import { groupBonuses } from './atlas-engine';
+import { AtlasMedalComponent } from './atlas-medal.component';
 import type { AtlasBonusRow } from './atlas-types';
 
 @Component({
   selector: 'app-atlas-bonuses',
-  imports: [TPipe],
+  imports: [TPipe, AtlasMedalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @for (r of rows(); track r.key) {
-      <div [class.choice]="r.isChoice" [class.added]="r.isNew || (r.delta && r.delta > 0)">
-        <span class="txt">{{ r.text }}</span>
-        @if (r.isNew) {
-          <em class="tag new">{{ 'atlas.bonus.new' | t }}</em>
-        } @else if (r.delta) {
-          <em class="tag" [class.down]="r.delta < 0">{{ r.delta > 0 ? '+' : '' }}{{ r.delta }}</em>
-        }
-        @if (r.isChoice) {
-          <em class="tag pick">{{ 'atlas.bonus.choice' | t }}</em>
-        }
-      </div>
+    @for (g of groups(); track g.treeId + (g.topic ?? g.branch)) {
+      <section>
+        <h4>
+          <app-atlas-medal [tree]="g.treeId" [node]="g.nodeId" />
+          {{ (g.topic ? 'atlas.topic.' + g.topic : 'atlas.tree.' + g.treeId) | t }}@if (g.branch) {: {{ 'atlas.branch.' + g.branch | t }}}
+        </h4>
+        <ul>
+          @for (r of g.rows; track r.key) {
+            <li>
+              @if (r.label) {
+                <b class="who">{{ r.label }}:</b>
+              }
+              <span>@for (p of parts(r.text); track $index) {<span [class.num]="$odd">{{ p }}</span>}</span>
+              @if (r.times > 1) {
+                <b class="times">×{{ r.times }}</b>
+              }
+              @if (r.isNew) {
+                <em>{{ 'atlas.bonus.new' | t }}</em>
+              } @else if (r.delta) {
+                <em [class.down]="r.delta < 0">{{ r.delta > 0 ? '+' : '' }}{{ r.delta }}</em>
+              }
+            </li>
+          }
+        </ul>
+      </section>
     } @empty {
-      <p class="empty">{{ 'atlas.bonuses.none' | t }}</p>
+      <p>{{ 'atlas.bonuses.none' | t }}</p>
     }
   `,
   styles: `
     :host {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+      display: block;
       font-size: var(--fs-sm);
+      line-height: 1.3;
     }
-    div {
+    section {
+      margin-bottom: 13px;
+    }
+    h4 {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       gap: 8px;
-      padding: 4px 6px;
-      border-radius: 6px;
-      border-bottom: 1px solid rgba(255, 220, 180, 0.06);
-      background: rgba(255, 255, 255, 0.015);
-      &.choice {
-        background: rgba(229, 184, 105, 0.07);
-        border-color: rgba(229, 184, 105, 0.18);
-      }
-      &.added {
-        background: rgba(74, 222, 128, 0.07);
-        border-color: rgba(74, 222, 128, 0.2);
-      }
+      margin: 0 0 4px;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      color: var(--copper-2);
     }
-    .txt {
-      flex: 1;
+    ul {
+      margin: 0;
+      padding: 0 0 0 32px;
+      list-style: none;
+    }
+    li {
+      padding: 4px 0;
       color: var(--text-2);
-      line-height: 1.35;
+      & + li {
+        border-top: 1px solid rgba(255, 240, 220, 0.05);
+      }
     }
-    .tag {
-      flex-shrink: 0;
+    b {
+      font-weight: 400;
+      color: #f1c97c;
+    }
+    .who {
+      margin-right: 4px;
+    }
+    .times {
+      margin-left: 4px;
+    }
+    .num {
+      font-weight: 600;
+      color: #ffe0a8;
+    }
+    em {
+      margin-left: 4px;
       font-style: normal;
       font-size: var(--fs-xs);
       font-weight: 600;
-      padding: 1px 6px;
-      border-radius: 999px;
       color: var(--ok);
-      background: rgba(74, 222, 128, 0.14);
       &.down {
-        color: #ff9d8f;
-        background: rgba(255, 157, 143, 0.14);
-      }
-      &.pick {
-        color: #ffd9ae;
-        background: rgba(229, 184, 105, 0.16);
+        color: var(--danger);
       }
     }
-    .empty {
-      margin: 0;
+    p {
+      margin: 4px 0;
       color: var(--muted);
-      font-size: var(--fs-xs);
     }
   `,
 })
 export class AtlasBonusesComponent {
   readonly rows = input.required<readonly AtlasBonusRow[]>();
+  // Numbers stand out: the odd parts.
+  protected parts(text: string): string[] {
+    return text.split(/([+-]?\d+(?:[.,]\d+)?%?)/);
+  }
+
+  protected readonly groups = computed(() => groupBonuses(this.rows(), ALL_TREES));
 }

@@ -16,14 +16,16 @@ export class UpgraderSkillService {
 
   // '' when nothing was chosen, or when the build no longer has the chosen skill.
   readonly chosen = computed(() => this.pob.loadedBuild()?.build?.chosen_skill ?? '');
+  // Other weapons: the skill that uses them can be picked too.
+  readonly shown = computed(() => !this.mute() && (!!this.chosen() || (!!this.pob.weaponSet() && !this.pob.loadedBuild()?.build?.weapon_set_unused)));
   readonly mute = computed(() => dealsNoDamage(this.pob.loadedBuild()));
 
   // PoB2 recalculates the build once per skill: only asked for when there is something to choose, never again for another choice.
   private readonly list = resource({
     params: () => {
       const p = this.pob.activeProfile();
-      if (!p || !(this.mute() || this.chosen())) return undefined;
-      return `${this.pob.pobConfig().pobPath}|${this.store.pastedAt()}|${p.context}|${p.itemSetId ?? ''}|${p.treeSetId ?? ''}|${p.loadoutId ?? ''}`;
+      if (!p || !(this.mute() || this.shown())) return undefined;
+      return `${this.pob.pobConfig().pobPath}|${this.store.pastedAt()}|${p.context}|${p.itemSetId ?? ''}|${p.treeSetId ?? ''}|${p.loadoutId ?? ''}|${this.pob.weaponSet()}`;
     },
     loader: async () => {
       this.gems.load();
@@ -39,7 +41,8 @@ export class UpgraderSkillService {
   readonly options = computed<SelectOption[]>(() => {
     if (!this.list.hasValue()) return [];
     const skills = this.list.value().map((s) => ({ value: s.id, label: `${this.gems.name(s.name)} · ${sheetNumber(s.dps, this.i18n.locale())}` }));
-    return this.chosen() ? [{ value: '', label: this.i18n.t('upg.skill.own') }, ...skills] : skills;
+    const own = this.pob.weaponSet() ? this.pob.loadedBuild()?.build?.own_skill_fits : this.chosen();
+    return own ? [{ value: '', label: this.i18n.t('upg.skill.own') }, ...skills] : skills;
   });
 
   retry(): void {
@@ -47,6 +50,6 @@ export class UpgraderSkillService {
   }
 
   choose(id: string): void {
-    void this.pob.updatePreset({ skillId: id });
+    void this.pob.chooseSkill(id);
   }
 }

@@ -1,7 +1,9 @@
-// Usage: node dataParser/import-atlas-trees.mjs
-// Official PoE 2 1.0 Atlas trees (Main + 6 mechanics) and The Genesis Tree (4 wombs) from PoE2DB, in EN and pt-BR.
+// Usage: npm run atlas:trees (add --art to also fetch the icons and frames, or --backs=<folder> to only redo the backgrounds)
+// Official PoE 2 1.0 Atlas trees (Main + 6 mechanics) and The Genesis Tree from PoE2DB, in EN and pt-BR.
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { downloadImage } from './lib/safe-download.mjs';
 import { pathToFileURL } from 'node:url';
 
 const VERSION = '1.0';
@@ -24,12 +26,23 @@ const ATLAS_DEFS = [
   { id: 'incursion', group: 'atlas', start: 14255, maxPoints: 36 },
 ];
 
-const GENESIS_DEFS = [
-  { id: 'genesis-currency', group: 'genesis', start: 36599, maxPoints: 15 },
-  { id: 'genesis-amulets', group: 'genesis', start: 57086, maxPoints: 15 },
-  { id: 'genesis-rings', group: 'genesis', start: 18050, maxPoints: 15 },
-  { id: 'genesis-belts', group: 'genesis', start: 45302, maxPoints: 15 },
-];
+// One tree with a branch for each Womb, and each Womb with its own points. The Breachstone one has nothing to allocate.
+const GENESIS_DEF = {
+  id: 'genesis',
+  group: 'genesis',
+  start: 36599,
+  maxPoints: 60,
+  branches: [
+    { id: 'currency', start: 36599, maxPoints: 15 },
+    { id: 'amulets', start: 57086, maxPoints: 15 },
+    { id: 'rings', start: 18050, maxPoints: 15 },
+    { id: 'belts', start: 45302, maxPoints: 15 },
+    { id: 'breachstones', start: 56403, maxPoints: 0 },
+  ],
+};
+// The Wombs have no icon in the source: each one takes the icon of its branch.
+const WOMB_PIC = { 11051: 'genesis-currency-notable', 32459: 'genesis-equipment-notable', 37651: 'genesis-miscellaneous-notable', 57610: 'genesis-unique-notable' };
+const BREACHSTONE_WOMB = 51285;
 
 export function cleanText(raw) {
   return String(raw ?? '')
@@ -40,10 +53,47 @@ export function cleanText(raw) {
     .trim();
 }
 
-function cleanStats(list) {
-  if (!Array.isArray(list)) return [];
-  return list.flatMap((line) => String(line).split(/\r?\n/)).map(cleanText).filter(Boolean);
+// Lines without a translation come as the game's internal stat id; these two say something the other lines do not.
+const RAW_STAT = /^(map|brequel) [a-z]/;
+const RAW_TEXT = {
+  'map item drop rarity +% 15': { en: '15% increased Rarity of Items found', pt: 'Raridade de itens encontrados aumentada em 15%' },
+  'brequel reward no minion catalysts 1': { en: 'Cannot Birth Necrotic Catalysts', pt: 'Não pode gerar Catalisadores Necróticos' },
+};
+const BROKEN_LINE = {
+  en: /(,|\s(a|an|the|of|to|by|with|for|in|when|nearby))$/i,
+  pt: /(,|\s(a|o|um|uma|de|do|da|ter|em|ao|para|com|por|que))$/i,
+};
+
+// The source breaks long sentences in two lines: joins them back.
+export function tidyStats(lines, lang) {
+  const out = [];
+  for (const raw of lines) {
+    const line = RAW_TEXT[raw]?.[lang] ?? raw;
+    if (RAW_STAT.test(line)) continue;
+    if (out.length && (BROKEN_LINE[lang].test(out.at(-1)) || /^\p{Ll}/u.test(line))) out[out.length - 1] += ' ' + line;
+    else out.push(line);
+  }
+  return out;
 }
+
+function cleanStats(list, lang) {
+  if (!Array.isArray(list)) return [];
+  return tidyStats(list.flatMap((line) => String(line).split(/\r?\n/)).map(cleanText).filter(Boolean), lang);
+}
+
+// Place of each icon in the sheet, by the name the node uses.
+const ICON_SCALE = '0.5';
+function iconRect(raw, icon) {
+  for (const group of ['normalActive', 'notableActive', 'keystoneActive']) {
+    const c = raw.sprites?.[group]?.[ICON_SCALE]?.coords?.[icon];
+    if (c) return [c.x, c.y, c.w, c.h];
+  }
+  return null;
+}
+
+// The Genesis icons come one by one: art/atlas/<name>.webp.
+const GENESIS_ART = Object.fromEntries(['Currency', 'Equipment', 'Miscellaneous', 'Unique'].flatMap((k) => ['Node', 'Notable'].map((size) => [`Keepers${k}${size}`, `genesis-${k}-${size}`.toLowerCase()])));
+const genesisPic = (icon) => GENESIS_ART[path.posix.basename(String(icon ?? ''), '.png')];
 
 function orbitAngle(skillsPerOrbit, index) {
   if (skillsPerOrbit === 16) return (ANGLES_16[index] ?? 0) * DEG;
@@ -59,6 +109,20 @@ function nodePos(raw, n) {
   return { x: Math.round((g.x + Math.sin(a) * r) * 10) / 10, y: Math.round((g.y - Math.cos(a) * r) * 10) / 10 };
 }
 
+// Radius of a curved line, or 0 for a straight one. Two nodes on the same orbit follow it.
+function lineBend(raw, a, b, orbit) {
+  const [na, nb] = [raw.nodes[a], raw.nodes[b]];
+  const [pa, pb] = [nodePos(raw, na), nodePos(raw, nb)];
+  let r = raw.constants.orbitRadii[Math.abs(orbit)] ?? 0;
+  let side = Math.sign(orbit);
+  if (!orbit && na.group === nb.group && na.orbit === nb.orbit) {
+    const g = raw.groups[String(na.group)];
+    r = raw.constants.orbitRadii[na.orbit] ?? 0;
+    side = Math.sign((pb.x - pa.x) * (pa.y - g.y) - (pb.y - pa.y) * (pa.x - g.x));
+  }
+  return Math.hypot(pb.x - pa.x, pb.y - pa.y) < r * 2 ? r * side : 0;
+}
+
 function extractSubtree(def, us, pt) {
   const adj = new Map();
   const linkOrbit = new Map();
@@ -68,8 +132,10 @@ function extractSubtree(def, us, pt) {
     if (!adj.has(b)) adj.set(b, new Set());
     adj.get(a).add(b);
     adj.get(b).add(a);
-    const key = Number(a) < Number(b) ? `${a}:${b}` : `${b}:${a}`;
-    if (!linkOrbit.has(key) || orbit !== 0) linkOrbit.set(key, orbit || 0);
+    // The sign is the side it bends to, going from a to b.
+    const forward = Number(a) < Number(b);
+    const key = forward ? `${a}:${b}` : `${b}:${a}`;
+    if (!linkOrbit.has(key) || orbit !== 0) linkOrbit.set(key, forward ? orbit : -orbit);
   };
 
   for (const [k, n] of Object.entries(us.nodes)) {
@@ -78,10 +144,10 @@ function extractSubtree(def, us, pt) {
     for (const cid of n.out ?? []) addEdge(k, String(cid), 0);
   }
 
-  const startKey = String(def.start);
-  if (!us.nodes[startKey]) throw new Error(`Nó inicial ${startKey} ausente para ${def.id}`);
-  const seen = new Set([startKey]);
-  const q = [startKey];
+  const starts = (def.branches ?? [def]).map((b) => String(b.start));
+  for (const k of starts) if (!us.nodes[k]) throw new Error(`Nó inicial ${k} ausente para ${def.id}`);
+  const seen = new Set(starts);
+  const q = [...starts];
   while (q.length) {
     const u = q.shift();
     for (const v of adj.get(u) ?? []) {
@@ -107,19 +173,23 @@ function extractSubtree(def, us, pt) {
     if (pos.x > maxX) maxX = pos.x;
     if (pos.y > maxY) maxY = pos.y;
 
-    const kind = k === startKey ? 'start' : nu.isKeystone ? 'keystone' : nu.isNotable ? 'notable' : 'small';
+    const kind = starts.includes(k) || Number(k) === BREACHSTONE_WOMB ? 'start' : nu.isKeystone ? 'keystone' : nu.isNotable ? 'notable' : 'small';
     const name = cleanText(nu.name);
     const namePt = cleanText(np.name) || name;
-    const stats = cleanStats(nu.stats);
-    const statsPt = cleanStats(np.stats);
+    const stats = cleanStats(nu.stats, 'en');
+    const ptLines = cleanStats(np.stats, 'pt');
+    // What the source did not translate stays in English.
+    const statsPt = [...ptLines, ...stats.slice(ptLines.length)];
+    const icon = kind === 'start' ? null : iconRect(us, nu.icon);
+    const pic = genesisPic(nu.icon) ?? WOMB_PIC[k];
 
     const choices = Array.isArray(nu.variantEffects) && nu.variantEffects.length
       ? nu.variantEffects.map((ve, idx) => {
           const vp = np.variantEffects?.[idx] ?? ve;
           return {
             id: Number(ve.effect),
-            stats: cleanStats(ve.stats),
-            statsPt: cleanStats(vp.stats),
+            stats: cleanStats(ve.stats, 'en'),
+            statsPt: cleanStats(vp.stats, 'pt'),
           };
         })
       : undefined;
@@ -129,6 +199,8 @@ function extractSubtree(def, us, pt) {
       kind,
       x: pos.x,
       y: pos.y,
+      ...(icon ? { icon } : {}),
+      ...(pic ? { pic } : {}),
       name,
       ...(namePt !== name ? { namePt } : {}),
       stats,
@@ -157,7 +229,8 @@ function extractSubtree(def, us, pt) {
       const key = `${lo}:${hi}`;
       if (emitted.has(key)) continue;
       emitted.add(key);
-      edges.push([lo, hi]);
+      const bend = lineBend(us, lo, hi, linkOrbit.get(key));
+      edges.push(bend ? [lo, hi, bend] : [lo, hi]);
     }
   }
   edges.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
@@ -167,6 +240,7 @@ function extractSubtree(def, us, pt) {
     group: def.group,
     start: def.start,
     maxPoints: def.maxPoints,
+    ...(def.branches ? { branches: def.branches } : {}),
     bounds: {
       minX: Math.round((minX - cx) * 10) / 10,
       minY: Math.round((minY - cy) * 10) / 10,
@@ -187,12 +261,54 @@ async function fetchJson(url) {
 export function buildAtlasTrees(atlasUs, atlasPt, genesisUs, genesisPt) {
   const trees = [
     ...ATLAS_DEFS.map((d) => extractSubtree(d, atlasUs, atlasPt)),
-    ...GENESIS_DEFS.map((d) => extractSubtree(d, genesisUs, genesisPt)),
+    extractSubtree(GENESIS_DEF, genesisUs, genesisPt),
   ];
   return { version: VERSION, trees };
 }
 
+const ART = { 'atlas-skills-4.webp': 'skills.webp', 'atlas-frame-4.webp': 'frames.webp' };
+
+// The game's pictures behind the trees: file, size in the game, width kept, and gain.
+// They are very dark, where webp loses the most: they are saved brighter and atlas-art.ts brings them back.
+const mechanic = (name) => [`${name}SubTreeBG`, '600:600', 600, 3];
+const BACKS = {
+  stone: ['AtlasBGTile', '1200:1200', 600, 4],
+  atlas: ['AtlasMainTreeBG2', '3800:3800', 2048, 2],
+  breach: mechanic('Breach'),
+  delirium: mechanic('Delirium'),
+  expedition: mechanic('Expedition'),
+  ritual: mechanic('Ritual'),
+  abyss: mechanic('Abyss'),
+  incursion: mechanic('Incursion'),
+  genesis: ['BreachTreePassiveBackground', '4978:4363', 1792, 2],
+};
+
+// `from`: folder with the PNGs taken from the installed game (the copies on the web are too compressed). Needs ffmpeg.
+function importBacks(from, root) {
+  for (const [id, [name, crop, width, gain]] of Object.entries(BACKS)) {
+    const light = ['r', 'g', 'b'].map((c) => `${c}=val*${gain}`).join(':');
+    // The game keeps the color already multiplied by the transparency.
+    const filter = `crop=${crop}:0:0,scale=${width}:-2:flags=lanczos,format=gbrap16le,unpremultiply=inplace=1,lutrgb=${light},format=rgba`;
+    const to = path.join(root, `renderer/public/art/atlas/back-${id}.webp`);
+    const run = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(from, `${name}.png`), '-vf', filter, '-frames:v', '1', '-c:v', 'libwebp', '-quality', '88', to], { encoding: 'utf8' });
+    if (run.status !== 0) throw new Error(`ffmpeg: ${run.error?.message ?? run.stderr}`);
+  }
+}
+
+async function fetchArt(root) {
+  const dir = path.join(root, 'renderer/public/art/atlas');
+  fs.mkdirSync(dir, { recursive: true });
+  const files = [
+    ...Object.entries(ART).map(([from, to]) => [`https://poe2db.tw/data/atlas-skill-tree/${VERSION}/assets/${from}`, to]),
+    ...Object.entries(GENESIS_ART).map(([from, to]) => [`https://cdn.poe2db.tw/image/Art/2DArt/SkillIcons/passives/${from}.webp`, `${to}.webp`]),
+  ];
+  const get = (url) => downloadImage(url, { hosts: ['poe2db.tw'], headers: { 'User-Agent': UA } });
+  for (const [url, to] of files) fs.writeFileSync(path.join(dir, to), await get(url));
+}
+
 async function main() {
+  const backs = process.argv.find((a) => a.startsWith('--backs='))?.slice(8);
+  if (backs) return importBacks(backs, path.resolve(import.meta.dirname, '..'));
   const [atlasUs, atlasPt, genesisUs, genesisPt] = await Promise.all([
     fetchJson(`https://poe2db.tw/data/atlas-skill-tree/${VERSION}/data_us.json`),
     fetchJson(`https://poe2db.tw/data/atlas-skill-tree/${VERSION}/data_pt.json`),
@@ -201,6 +317,7 @@ async function main() {
   ]);
   const out = buildAtlasTrees(atlasUs, atlasPt, genesisUs, genesisPt);
   const root = path.resolve(import.meta.dirname, '..');
+  if (process.argv.includes('--art')) await fetchArt(root);
   const dest = path.join(root, 'renderer/public/data/atlas-trees.json');
   fs.writeFileSync(dest, JSON.stringify(out) + '\n');
   for (const t of out.trees) {

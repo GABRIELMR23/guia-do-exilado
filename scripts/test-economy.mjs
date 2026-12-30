@@ -602,6 +602,13 @@ test('flip: a pesquisa acha pelo nome do jogo e traduzido, com volume mínimo', 
   assert.deepEqual(find('nada'), []);
 });
 
+test('confiança: os quatro níveis têm palavra nos dois idiomas', () => {
+  for (const f of ['pt-BR', 'en']) {
+    const text = fs.readFileSync(new URL(`../renderer/src/web/i18n/${f}.ts`, import.meta.url), 'utf8');
+    for (const n of [1, 2, 3, 4]) assert.match(text, new RegExp(`'eco2\\.conf\\.${n}': '\\S+'`));
+  }
+});
+
 test('voltas: item do meio, passos e pesquisa por qualquer passo', () => {
   const loop = { steps: [EX, OMEN, DIV, EX], amounts: [100, 0.2, 0.4, 108], gain: 0.08, conf: 4 };
   assert.equal(view.loopItem(loop), OMEN);

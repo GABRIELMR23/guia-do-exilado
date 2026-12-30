@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { tradeSiteUrl } from '../background/trade-site';
 import { bridge } from '../background/bridge';
 import { ConfigService } from '../background/config.service';
@@ -6,9 +6,11 @@ import { DataService } from '../background/data.service';
 import { IconsService } from '../background/icons.service';
 import { MapInfoService } from './map-info.service';
 import { MapSearchPrefs, inSearch } from './map-verdict';
+import { validPrice } from '../stash-search/price-note';
 import {
   CorruptedState,
   DEFAULT_PRICE_CURRENCY,
+  FULL_MODS,
   FlagState,
   PriceCurrency,
   TIER_MAX,
@@ -30,9 +32,11 @@ export interface WaystoneTradeFilters {
   corrupted: CorruptedState;
   delirious: FlagState;
   sanctified: FlagState;
+  eightMods: boolean;
   priceCurrency: PriceCurrency;
   priceMin: number;
   priceMax: number;
+  priceInRegex: boolean;
 }
 
 const DEFAULT_TRADE_FILTERS: WaystoneTradeFilters = {
@@ -42,9 +46,11 @@ const DEFAULT_TRADE_FILTERS: WaystoneTradeFilters = {
   corrupted: 'any',
   delirious: 'any',
   sanctified: 'any',
+  eightMods: false,
   priceCurrency: DEFAULT_PRICE_CURRENCY,
   priceMin: 0,
   priceMax: 0,
+  priceInRegex: true,
 };
 
 export interface TradeCurrency {
@@ -98,6 +104,10 @@ export class WaystoneTradeService {
   private icons = inject(IconsService);
 
   readonly filters = signal<WaystoneTradeFilters>(this.loadFilters());
+  readonly regexPrice = computed(() => {
+    const f = this.filters();
+    return f.priceInRegex ? validPrice({ max: f.priceMax, currency: f.priceCurrency }) : null;
+  });
   readonly leagues = signal<{ id: string; text: string }[]>([]);
   readonly currencies = signal<TradeCurrency[]>(FALLBACK_CURRENCIES);
   private readonly suggested = signal('');
@@ -122,7 +132,8 @@ export class WaystoneTradeService {
   }
 
   patchFilters(p: Partial<WaystoneTradeFilters>): void {
-    this.filters.update((f) => ({ ...f, ...p }));
+    // A new price always starts in the regex.
+    this.filters.update((f) => ({ ...f, ...p, ...(p.priceMax !== undefined && p.priceMax !== f.priceMax ? { priceInRegex: true } : {}) }));
     try {
       localStorage.setItem(FILTERS_KEY, JSON.stringify(this.filters()));
     } catch {
@@ -186,6 +197,7 @@ export class WaystoneTradeService {
       corrupted: f.corrupted,
       delirious: f.delirious,
       sanctified: f.sanctified,
+      modsMin: f.eightMods ? FULL_MODS : undefined,
       price: { currency: f.priceCurrency, min: f.priceMin, max: f.priceMax },
       wantMode: o.all ? 'all' : 'any',
       status: this.cfg.config().price.listing,
@@ -236,9 +248,12 @@ export class WaystoneTradeService {
       corrupted: flag(raw['corrupted']),
       delirious: flag(raw['delirious']),
       sanctified: flag(raw['sanctified']),
+      eightMods: raw['eightMods'] === true,
       priceCurrency: typeof raw['priceCurrency'] === 'string' && raw['priceCurrency'] ? raw['priceCurrency'] : d.priceCurrency,
       priceMin: num(raw['priceMin'], 0, 0, Number.MAX_SAFE_INTEGER),
       priceMax: num(raw['priceMax'], 0, 0, Number.MAX_SAFE_INTEGER),
+      // A price kept from before this option was only for the trade site.
+      priceInRegex: typeof raw['priceInRegex'] === 'boolean' ? raw['priceInRegex'] : !raw['priceMax'],
     };
   }
 }

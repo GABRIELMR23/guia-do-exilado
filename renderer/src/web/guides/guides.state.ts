@@ -6,6 +6,7 @@ import { I18n } from '../i18n/i18n';
 import { ContentFeedService } from '../submissions/content-feed.service';
 import { guideOf, merged } from '../submissions/content-blocks';
 import { type Guide, type GuideCategory, type GuideLevel } from './guide-types';
+import { pagesOf, searchesOf } from './guide-layout';
 import { guidesFor } from './guides-index';
 
 export const KEY = 'gde.guides.v1';
@@ -62,6 +63,14 @@ export class GuidesState {
   readonly progress = signal<Record<string, number>>(this.loadProgress());
   readonly saved = signal<Saved>(this.loadSaved());
   readonly copiedPattern = signal('');
+  private copiedTimer: ReturnType<typeof setTimeout> | undefined;
+
+  // One timer for all searches: the one before must not clear the new "Copied" early.
+  showCopied(pattern: string): void {
+    this.copiedPattern.set(pattern);
+    clearTimeout(this.copiedTimer);
+    this.copiedTimer = setTimeout(() => this.copiedPattern.set(''), 1600);
+  }
   // Preview and approval: also what a reader only gets in the other game language or through a screen reader.
   readonly showAll = signal(false);
   readonly guide = computed<Guide | null>(() => this.all().find((g) => g.id === this.openId()) ?? null);
@@ -85,6 +94,21 @@ export class GuidesState {
   });
 
   readonly isAbout = computed(() => this.chapter() < 0);
+
+  readonly pages = computed(() => pagesOf(this.guide()?.chapters ?? []));
+  // -1 = "About".
+  readonly pageAt = computed(() => this.pages().findIndex((p) => p.items.some((i) => i.at === this.chapter())));
+
+  // Farm guides keep the searches of the strategy beside the text: they are copied again at every visit to the stash.
+  readonly searches = computed(() => {
+    const g = this.guide();
+    if (g?.category !== 'farm' || this.isAbout() || this.bodyState()) return [];
+    const page = this.pages()[this.pageAt()];
+    return searchesOf(page?.title ? page.items.map((i) => g.chapters[i.at]) : g.chapters);
+  });
+
+  // Chapter to bring to the top of the screen; a new object at every request.
+  readonly jump = signal<object>({});
 
   readonly hasFilter = computed(() => !!this.query().trim() || this.cat() !== 'all' || !!this.level() || !!this.creatorId() || this.view() !== 'all');
 
@@ -114,8 +138,8 @@ export class GuidesState {
 
   // Part a guide was left at, or -1 when it was not started or is done.
   stoppedAt(g: Guide): number {
-    const at = this.progress()[g.id] ?? 0;
-    return at > 0 && !this.isDone(g.id) ? Math.min(at, g.chapters.length - 1) : -1;
+    const at = this.progress()[g.id] ?? -1;
+    return at >= 0 && !this.isDone(g.id) ? Math.min(at, g.chapters.length - 1) : -1;
   }
 
   loadBody(): void {
@@ -126,12 +150,22 @@ export class GuidesState {
   open(g: Guide): void {
     this.openId.set(g.id);
     this.chapter.set(this.stoppedAt(g));
+    this.jump.set({});
     this.saved.update((s) => ({ ...s, recent: [g.id, ...s.recent.filter((i) => i !== g.id)].slice(0, 20) }));
   }
 
   go(i: number): void {
+    this.reach(i);
+    this.jump.set({});
+  }
+
+  // Also when the reader gets there by scrolling.
+  reach(i: number): void {
     this.chapter.set(i);
-    document.querySelector('.guides-body')?.closest('.content')?.scrollTo({ top: 0 });
+    this.finish(i);
+  }
+
+  finish(i: number): void {
     const g = this.guide();
     if (g && i === g.chapters.length - 1) {
       this.saved.update((s) => (s.done.includes(g.id) ? s : { ...s, done: [...s.done, g.id] }));

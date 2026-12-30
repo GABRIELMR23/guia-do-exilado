@@ -45,7 +45,11 @@
       <section class="card">
         <header>
           <h3>{{ 'upg.gear' | t }}</h3>
-          <small>{{ 'upg.gear.hint' | t }}</small>
+          @if (gear.weaponSets().length) {
+            <app-weapon-sets [attr.aria-label]="'weapons.label' | t" [sets]="gear.weaponSets()" [value]="pob.weaponSetInUse()" [disabled]="pob.busy()" (valueChange)="pob.useWeaponSet($event)" />
+          } @else {
+            <small>{{ 'upg.gear.hint' | t }}</small>
+          }
         </header>
         <app-gear-doll />
       </section>

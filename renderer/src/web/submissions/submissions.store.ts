@@ -23,6 +23,7 @@ export type SubmissionsView = 'list' | 'mine' | 'queue' | 'edit';
 const OWNER_KEY = 'gde.content.owner';
 const SAVE_MS = 600;
 const NOTE_MS = 8000;
+const PUBLISH_NOTE = { done: 'content.published', busy: 'content.publishing', failed: 'content.publish.failed' };
 // The server lists at most this many.
 const LISTED = 100;
 
@@ -73,9 +74,13 @@ export class SubmissionsStore {
 
   readonly queue = signal<QueuedSubmission[] | null>(null);
   readonly liveList = signal<LiveSubmission[]>([]);
+  private readonly sync = signal<'done' | 'busy' | 'failed'>('done');
+  // Confirmed on Discord and still not on the public list: said again on each refresh until it gets there.
+  private publishing = false;
   readonly opened = signal<OpenedSubmission | null>(null);
   // Published, but the list read from GitHub is still the one from before (it keeps each file for 5 minutes).
   readonly late = computed(() => this.liveList().some((l) => l.liveAt > this.feed.newest()));
+  readonly publishNote = computed(() => ({ text: this.i18n.t(PUBLISH_NOTE[this.sync()]), bad: this.sync() === 'failed' }));
 
   readonly canSend = computed(() => !!this.home() && this.home()?.role !== 'none');
   readonly waiting = computed(() => this.queue()?.length ?? this.home()?.waiting ?? 0);
@@ -276,8 +281,12 @@ export class SubmissionsStore {
     const r = await this.ask(bridge.content.queue());
     this.loadingQueue.set(false);
     if (r.ok) {
+      this.sync.set(r.data.sync ?? 'done');
       const asked = (this.queue() ?? []).filter((q) => q.askedUntil);
-      if (asked.some((q) => r.data.live.some((l) => l.id === q.id && l.liveAt > (q.liveAt ?? 0)))) this.say('content.published');
+      if (this.publishing || asked.some((q) => r.data.live.some((l) => l.id === q.id && l.liveAt > (q.liveAt ?? 0)))) {
+        this.publishing = this.sync() !== 'done';
+        this.setNote(this.publishNote());
+      }
       this.queue.set(r.data.items);
       this.queueAt.set(Date.now());
       this.liveList.set(r.data.live);
@@ -293,6 +302,7 @@ export class SubmissionsStore {
 
   async refreshList(): Promise<void> {
     this.note.set(null);
+    if (this.publishing || (this.late() && this.sync() !== 'done')) await this.loadQueue();
     if (!(await this.feed.load(true))) this.setNote({ text: this.i18n.t('content.offline'), bad: true });
   }
 

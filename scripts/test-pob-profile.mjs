@@ -249,6 +249,23 @@ function open(choices, lang = 'pt-BR') {
   same([midway, pob.loadedBuild().of, pob.busy()], [[null, true], 'novo.xml', false], 'colar outro personagem enquanto o antigo abre: espera o novo, sem mostrar o antigo');
 }
 
+// --- The second pair of weapons
+{
+  const { pob } = open({});
+  const { loadBuild, setPreset } = bridge.pob;
+  const sets = [];
+  const answer = (own) => async (o) => (sets.push(o.weaponSet), { ok: true, data: { build: { build: { weapon_set: o.weaponSet || own } }, presets: { loadouts: [] } } });
+  bridge.pob.loadBuild = answer(2);
+  bridge.pob.setPreset = answer(2);
+  // The Upgrader opens and loads the build while the click on the item still waits for its own load.
+  const click = pob.useWeaponSet(1);
+  await Promise.all([click, pob.loadActiveProfile()]);
+  same([sets.splice(0), pob.weaponSetInUse()], [[0, 0, 1], 1], 'abrir o Upgrader num item das Armas 1 numa build que usa as Armas 2: fica nas Armas 1');
+  await pob.useWeaponSet(2);
+  same([sets.splice(0), pob.weaponSet()], [[0], 0], 'e voltar às armas da build usa a habilidade salva nela');
+  Object.assign(bridge.pob, { loadBuild, setPreset });
+}
+
 // --- The PoB2 folder
 {
   const { pob, config } = open({});
