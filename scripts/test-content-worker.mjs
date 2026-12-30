@@ -8,10 +8,13 @@ import { pathToFileURL } from 'node:url';
 import { fakeD1 } from './fixtures/fake-d1.mjs';
 import { build, guide, webp } from './fixtures/content-samples.mjs';
 import { contentDrafts } from './fixtures/content-from-files.mjs';
-import { buildOf, guideOf, imagesOf, merged } from '../renderer/src/web/submissions/content-blocks.ts';
+import { installTsHarness } from './fixtures/test-harness.mjs';
 import { classArt } from '../renderer/src/web/ui/class-art.ts';
 import { GUIDES, GUIDES_EN } from '../renderer/src/web/guides/guides.generated.ts';
 import { createRequire } from 'node:module';
+
+installTsHarness();
+const { buildOf, guideOf, imagesOf, merged } = await import('../renderer/src/web/submissions/content-blocks.ts');
 
 const DIR = path.resolve(import.meta.dirname, '..', 'cloudflare', 'servicos');
 const BASE = 'https://guia-servicos.test';

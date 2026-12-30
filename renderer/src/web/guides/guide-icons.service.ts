@@ -6,6 +6,7 @@ import { ninjaImage } from '../ui/ninja-image';
 @Injectable({ providedIn: 'root' })
 export class GuideIconsService {
   private readonly map = signal<Record<string, string>>({});
+  private readonly uniques = signal<Record<string, string>>({});
   private started = false;
   private readonly local = inject(IconsService);
 
@@ -13,11 +14,21 @@ export class GuideIconsService {
     return this.local.get(name) || (this.map()[name.toLowerCase()] ?? '');
   }
 
+  // Name as written in the guide: "Sinistral Erasure" is the omen, and tablets may be uniques.
+  item(name: string): string {
+    const n = name.trim().toLowerCase();
+    return n && (this.icon(n) || this.uniques()[n] || this.icon(`omen of ${n}`));
+  }
+
   load(): void {
     if (this.started) return;
     this.started = true;
     void this.local.load();
     void this.fetch();
+    fetch('data/unique-icons.json')
+      .then((r) => (r.ok ? r.json() : { names: {} }))
+      .then((j: { names?: Record<string, string> }) => this.uniques.set(j.names ?? {}))
+      .catch(() => (this.started = false));
   }
 
   private async fetch(): Promise<void> {

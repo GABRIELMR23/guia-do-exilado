@@ -23,6 +23,7 @@
     "test:regex-items": "node --no-warnings scripts/test-regex-items.mjs",
     "test:map-regex": "node --no-warnings scripts/test-map-regex.mjs",
     "test:guide-content": "node --no-warnings scripts/test-guide-content.mjs",
+    "test:guide-layout": "node --no-warnings scripts/test-guide-layout.mjs",
     "test:vendor": "node --no-warnings scripts/test-vendor-classes.mjs",
     "test:lang": "node --no-warnings scripts/test-item-lang.mjs",
     "test:stat-match": "node --no-warnings scripts/test-stat-match.mjs",
