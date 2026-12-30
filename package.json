@@ -120,6 +120,7 @@
     "test:lootfilter-text": "node --no-warnings scripts/test-lootfilter-text.mjs",
     "test:compare-text": "node --no-warnings scripts/test-compare-text.mjs",
     "test:follow-payloads": "node --no-warnings scripts/test-follow-payloads.mjs",
+    "test:last-level": "node --no-warnings scripts/test-last-level.mjs",
     "test:character-import": "node --no-warnings scripts/test-character-import.mjs",
     "test:security": "node --no-warnings scripts/test-security.mjs",
     "test:div-rate": "node --no-warnings scripts/test-div-rate.mjs",

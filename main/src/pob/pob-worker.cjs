@@ -330,6 +330,7 @@ class PobWorker {
       tree_set: opts.treeSet || '',
       loadout: opts.loadout || '',
       skill: opts.skill || '',
+      weapon_set: opts.weaponSet || 0,
     };
     if (opts.pobPath) this.pobPath = String(opts.pobPath);
     const res = await this.request('load_build', params);
@@ -344,6 +345,7 @@ class PobWorker {
     if (opts.treeSet !== undefined) params.tree_set = opts.treeSet;
     if (opts.loadout !== undefined) params.loadout = opts.loadout;
     if (opts.skill !== undefined) params.skill = opts.skill;
+    if (opts.weaponSet !== undefined) params.weapon_set = opts.weaponSet;
     return this.request('set_preset', params);
   }
 
@@ -356,6 +358,7 @@ class PobWorker {
       tree_set: opts.treeSet || '',
       loadout: opts.loadout || '',
       skill: opts.skill || '',
+      weapon_set: opts.weaponSet || 0,
     });
   }
 
@@ -369,6 +372,7 @@ class PobWorker {
       tree_set: opts.treeSet ?? undefined,
       loadout: opts.loadout ?? undefined,
       skill: opts.skill ?? undefined,
+      weapon_set: opts.weaponSet || 0,
       value_profile: opts.valueProfile || undefined,
     };
     return this.request('evaluate_item', params, undefined, typeof opts.wanted === 'function' ? opts.wanted : undefined);
@@ -383,6 +387,7 @@ class PobWorker {
       tree_set: opts.treeSet ?? undefined,
       loadout: opts.loadout ?? undefined,
       skill: opts.skill ?? undefined,
+      weapon_set: opts.weaponSet || 0,
     });
   }
 
@@ -395,6 +400,7 @@ class PobWorker {
       tree_set: opts.treeSet ?? undefined,
       loadout: opts.loadout ?? undefined,
       skill: opts.skill ?? undefined,
+      weapon_set: opts.weaponSet || 0,
       item_raw: String(opts.itemRaw || ''),
     });
   }
@@ -408,6 +414,7 @@ class PobWorker {
       tree_set: opts.treeSet ?? undefined,
       loadout: opts.loadout ?? undefined,
       skill: opts.skill ?? undefined,
+      weapon_set: opts.weaponSet || 0,
       slot_name: opts.slotName || 'Weapon 1',
       node_id: opts.nodeId ?? undefined,
       jewel_type: opts.jewelType || 'Base',
@@ -424,6 +431,7 @@ class PobWorker {
       tree_set: opts.treeSet ?? undefined,
       loadout: opts.loadout ?? undefined,
       skill: opts.skill ?? undefined,
+      weapon_set: opts.weaponSet || 0,
       slot_name: opts.slotName || 'Weapon 1',
       node_id: opts.nodeId ?? undefined,
       jewel_type: opts.jewelType || 'Base',
@@ -454,6 +462,7 @@ class PobWorker {
       tree_set: opts.treeSet ?? undefined,
       loadout: opts.loadout ?? undefined,
       skill: opts.skill ?? undefined,
+      weapon_set: opts.weaponSet || 0,
       slot_name: opts.slotName || 'Weapon 1',
       node_id: opts.nodeId ?? undefined,
       listings: Array.isArray(opts.listings) ? opts.listings : [],
@@ -478,6 +487,7 @@ class PobWorker {
       tree_set: opts.treeSet ?? undefined,
       loadout: opts.loadout ?? undefined,
       skill: opts.skill ?? undefined,
+      weapon_set: opts.weaponSet || 0,
       url: String(opts.url || ''),
     });
   }

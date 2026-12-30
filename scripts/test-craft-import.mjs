@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
+import { createRequire, registerHooks } from 'node:module';
 
 // The app imports without the .ts extension.
 registerHooks({
@@ -109,4 +109,37 @@ console.log('ok (item copiado no simulador)', dagger.r.missed, bow.r.missed);
     assert.deepEqual([r.item.mods.map((m) => m.row.en), r.missed], [[`(7—10)% increased ${attr}`], 0]);
   }
   console.log('ok (essência perfeita de infinitude copiada do jogo)');
+}
+
+// An item of the pasted character comes in Path of Building's own text, not the game's.
+{
+  const { isPobItem, openPobItem } = await import('../renderer/src/web/craft/pob-item.ts');
+  const { parseItems } = createRequire(import.meta.url)('../main/src/pob/pob-build-data.cjs');
+  const all = index.classes.map((c) => JSON.parse(fs.readFileSync(path.join(dataDir, c.slug + '.json'), 'utf8')));
+  const { rawById, byId } = parseItems(fs.readFileSync(path.join(root, 'scripts/fixtures/follow/pob-zahduk.xml'), 'utf8'));
+  const opened = [...rawById].filter(([, raw]) => /^Rarity: RARE/.test(raw)).map(([id, raw]) => ({ item: byId.get(id), o: openPobItem(raw, all) }));
+  assert.equal(opened.length, 7);
+  for (const { item, o } of opened) {
+    assert.equal(o?.r.item.base.name, item.base);
+    assert.equal(o.r.missed, 0, item.name);
+  }
+  // No tags in this code: the two "maximum Energy Shield" lines are told apart, and every roll stays as it is.
+  const robe = opened.find((x) => x.item.name === 'Victory Sanctuary').o.r.item;
+  const texts = robe.mods.map((m) => modText(m, 'en')).sort();
+  assert.deepEqual(texts, ['+29 to maximum Energy Shield\n42% increased Energy Shield', '+31% to Cold Resistance', '+37% to Fire Resistance', '+89 to maximum Energy Shield', '108% increased Energy Shield', '30% reduced Attribute Requirements'].sort());
+  assert.equal(robe.sockets, 3);
+
+  const tagged = openPobItem(
+    ['Rarity: RARE', 'Test Thing', 'Warmonger Bow', 'Crafted: true', 'Item Level: 81', 'Sockets: S S', 'Implicits: 1', '{enchant}{rune}40% increased Physical Damage', '{prefix}{range:1}(135-154)% increased Physical Damage', '{prefix}{fractured}{range:1,0}Adds (16-24) to (28-42) Physical Damage', '{suffix}{desecrated}{range:0}+(3-4) to Level of all Projectile Skills', 'Corrupted'].join('\n'),
+    all,
+  ).r;
+  assert.equal(tagged.missed, 0);
+  assert.deepEqual([tagged.item.ilvl, tagged.item.sockets, tagged.item.corrupted], [81, 2, true]);
+  assert.deepEqual(tagged.item.mods.map((m) => modText(m, 'en')), ['154% increased Physical Damage', 'Adds 24 to 28 Physical Damage', '+3 to Level of all Projectile Skills']);
+  assert.deepEqual(tagged.item.mods.map((m) => m.fractured), [false, true, false]);
+
+  assert.equal(openPobItem('Rarity: MAGIC\nBlazing Ruby Ring of the Whelpling\nItem Level: 40\nImplicits: 0', all)?.r.item.base.name, 'Ruby Ring');
+  assert.equal(openPobItem('Rarity: MAGIC\nOpaque Ultimate Life Flask of the Medic\nImplicits: 0', all), null, 'flasks have no class');
+  assert.ok(isPobItem([...rawById.values()][0]) && !isPobItem('Item Class: Bows\nRarity: Rare'));
+  console.log('ok (item do Path of Building no simulador)');
 }

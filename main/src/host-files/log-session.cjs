@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const { findClientLogs, gameFolders } = require('./poe-paths.cjs');
 const { runningGameFolder } = require('../app/win32.cjs');
 const { LogWatcher } = require('./log-watcher.cjs');
+const { lastLevel } = require('./last-level.cjs');
 const { ipcMain, dialog, powerMonitor } = require('electron');
 const { tr } = require('../app/lang.cjs');
 const { dlog } = require('../app/debug-log.cjs');
@@ -126,6 +127,12 @@ function registerLogIpc() {
     return { file: watcher.file };
   });
   ipcMain.handle('log:candidates', () => candidateLogs());
+  ipcMain.handle('log:last-level', (_e, character) =>
+    lastLevel(watcher.file, String(character ?? '').trim().slice(0, 64)).catch((err) => {
+      dlog('log: último nível não lido', String(err?.message || err));
+      return null;
+    }),
+  );
   ipcMain.handle('log:pick', async () => {
     const res = await dialog.showOpenDialog(shared.mainWin, {
       title: tr('Selecione o Client.txt do Path of Exile 2', 'Select the Path of Exile 2 Client.txt'),

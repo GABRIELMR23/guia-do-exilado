@@ -160,6 +160,43 @@ const onScreen = (s) => s.result()?.items[0].id ?? null;
   same([calls('searchUpgrades')[2].onlyUnique, s.onlyUnique()], [true, false], '"Buscar só este único" vale para o anel escolhido e desliga em outro espaço');
 }
 
+// ---------- The second pair of weapons ----------
+{
+  const s = await open({ getMeta: (o) => good(metaOf(92, o.weaponSet === 2 ? [slot('Weapon 1 Swap'), ...SLOTS.slice(1)] : SLOTS)) });
+  await s.runSearch();
+  await s.pob.useWeaponSet(2);
+  await update();
+  same([s.pob.weaponSetInUse(), onScreen(s), s.activeSlot()?.slot_name], [2, null, 'Weapon 1 Swap'], 'Armas 2: o resultado das Armas 1 sai da tela e o espaço é o da outra arma');
+  await s.runSearch();
+  const asked = calls('searchUpgrades').at(-1);
+  same([asked.slotName, asked.weaponSet, asked.skill], ['Weapon 1 Swap', 2, ''], 'a busca vai com as armas pedidas');
+  await s.pob.chooseSkill('arc');
+  await update();
+  await s.runSearch();
+  const other = onScreen(s);
+  await s.pob.chooseSkill('spark');
+  await update();
+  same([other, onScreen(s)], ['Weapon 1 Swap', null], 'outra habilidade nas Armas 2: o resultado da anterior sai da tela');
+  await s.pob.chooseSkill('arc');
+  await update();
+  same([calls('searchUpgrades').at(-1).skill, s.pob.activeProfile().skillId], ['arc', undefined], 'a habilidade escolhida para elas não vira a das Armas 1');
+  await s.pob.useWeaponSet(1);
+  await update();
+  await s.runSearch();
+  const back = calls('searchUpgrades').at(-1);
+  same([back.slotName, back.weaponSet, back.skill], ['Weapon 1', 0, ''], 'voltar às Armas 1 busca como antes');
+
+  await s.pob.useWeaponSet(2);
+  s.pob.loadedBuild.set({ build: { weapon_set_unused: true } });
+  await update();
+  s.pickSlot('Helmet', null);
+  const before = calls('searchUpgrades').length;
+  await s.runSearch();
+  same([s.canSearch(), s.pob.weaponsUnused(), calls('searchUpgrades').length], [false, true, before], 'armas que nenhuma habilidade usa não têm com o que comparar: nada é buscado');
+  await s.pob.updatePreset({ itemSetId: '2' });
+  same(s.pob.weaponSet(), 0, 'outro conjunto de itens volta às armas da build');
+}
+
 // ---------- Options that only one kind of slot has ----------
 {
   const s = await open();

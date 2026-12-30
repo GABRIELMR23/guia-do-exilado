@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, input, linkedSignal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, input, linkedSignal, output, viewChild } from '@angular/core';
 import type { FollowItem, FollowStage } from '../../../../../ipc/models';
 import { NgTemplateOutlet } from '@angular/common';
 import { TPipe } from '../../i18n/i18n';
@@ -56,6 +56,10 @@ export class FollowDollComponent {
   readonly stage = input.required<FollowStage>();
   readonly prev = input<FollowStage | null>(null);
   readonly title = input('');
+  // A click on an item opens a menu beside it (My character); the slot with the menu open keeps its highlight.
+  readonly clickable = input(false);
+  readonly opened = input('');
+  readonly picked = output<{ item: FollowItem; button: HTMLElement }>();
   // Like the game: the item box shows while the mouse (or keyboard focus) is on the slot.
   // A stage without that slot drops it: the removed slot never gets its mouseleave.
   protected readonly tip = linkedSignal<FollowStage, TipView | null>({
@@ -143,7 +147,14 @@ export class FollowDollComponent {
     });
   }
 
+  protected pick(view: SlotView, ev: Event): void {
+    if (!this.clickable()) return;
+    this.hideTip();
+    this.picked.emit({ item: view.item, button: ev.currentTarget as HTMLElement });
+  }
+
   protected showTip(view: SlotView, ev: Event): void {
+    if (this.opened()) return;
     const r = (ev.currentTarget as HTMLElement).getBoundingClientRect();
     const anchor = { left: r.left, right: r.right, top: r.top };
     this.tip.set({ slot: view.slot, left: r.right + TIP_GAP, top: r.top, anchor });

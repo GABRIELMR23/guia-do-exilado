@@ -4,6 +4,7 @@ import { I18n } from '../i18n/i18n';
 import { parseItem } from '../../parser/item-parser';
 import { CraftDataService, type Reveal } from './craft-data.service';
 import { canImport, importCandidates, importItem } from './craft-import';
+import { isPobItem, openPobItem, type Opened } from './pob-item';
 import { CURRENCIES, FLUXES, alloyMaterials, apply, boneMaterials, catalystMaterials, dataFor, defaultSockets, essenceMaterials, essenceType, isNarrow, isSmall, liquidMaterials, markMaterials, modText, rareCap, reforge, rollsRing, sacrificeMaterial, sideMax, socketMaterials, tierMap, tierOf, whyNot, withRingMods } from './craft-engine';
 import type { ApplyResult, CraftClassData, CraftItem, CraftMod, Material, Omen } from './craft-types';
 
@@ -290,20 +291,9 @@ export class CraftState {
   }
 
   async importText(raw: string): Promise<boolean> {
-    const p = parseItem(raw);
     await this.cd.loadIndex();
     const classes = this.cd.index()?.classes ?? [];
-    if (!p || !canImport(p)) {
-      this.say(this.i18n.t('craft.import.fail'), 'err');
-      return false;
-    }
-    // Classes of the same kind can share a base name too (the Grasping Mails): the closest one is the item.
-    const loaded = await Promise.all(importCandidates(p, classes).map((slug) => this.loadClass(slug).catch(() => null)));
-    const found = loaded.flatMap((d) => {
-      const r = d && importItem(p, d);
-      return d && r ? [{ d, r }] : [];
-    });
-    const best = found.sort((a, b) => a.r.off - b.r.off)[0];
+    const best = isPobItem(raw) ? await this.fromPob(raw, classes) : await this.fromGame(raw, classes);
     if (!best) {
       this.say(this.i18n.t('craft.import.fail'), 'err');
       return false;
@@ -317,6 +307,27 @@ export class CraftState {
     this.item.set(r.item);
     this.say(r.missed ? this.i18n.t('craft.import.missed', { n: r.missed }) : this.i18n.t('craft.import.ok'), r.missed ? 'err' : 'ok');
     return true;
+  }
+
+  private async loadAll(slugs: readonly string[]): Promise<CraftClassData[]> {
+    const loaded = await Promise.all(slugs.map((slug) => this.loadClass(slug).catch(() => null)));
+    return loaded.filter((d) => d !== null);
+  }
+
+  // Classes of the same kind can share a base name too (the Grasping Mails): the closest one is the item.
+  private async fromGame(raw: string, classes: readonly { slug: string; title: { en: string } }[]): Promise<Opened | null> {
+    const p = parseItem(raw);
+    if (!p || !canImport(p)) return null;
+    const found = (await this.loadAll(importCandidates(p, [...classes]))).flatMap((d) => {
+      const r = importItem(p, d);
+      return r ? [{ d, r }] : [];
+    });
+    return found.sort((a, b) => a.r.off - b.r.off)[0] ?? null;
+  }
+
+  // Path of Building does not say the class of the item: it is the one that has its base.
+  private async fromPob(raw: string, classes: readonly { slug: string }[]): Promise<Opened | null> {
+    return openPobItem(raw, await this.loadAll(classes.map((c) => c.slug)));
   }
 
   resetItem(from = this.item()?.base): void {

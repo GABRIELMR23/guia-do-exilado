@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('exilado', {
     status: () => ipcRenderer.invoke('log:status'),
     restart: () => ipcRenderer.invoke('log:restart'),
     candidates: () => ipcRenderer.invoke('log:candidates'),
+    lastLevel: (character) => ipcRenderer.invoke('log:last-level', String(character ?? '')),
     pick: () => ipcRenderer.invoke('log:pick'),
   },
   env: { onUpdate: on('env:update'), keyCapture: (on) => ipcRenderer.send('env:key-capture', !!on) },

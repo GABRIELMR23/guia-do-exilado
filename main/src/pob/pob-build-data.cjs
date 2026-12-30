@@ -278,14 +278,20 @@ function parseItem(body) {
   return { name, base, rarity, mods: [...implicits, ...mods(start + count)], implicitCount: implicits.length };
 }
 
+// The item as PoB wrote it, with the tags and rolls the simulator needs.
+const itemRaw = (body) => chosenLines(itemLines(body)).join('\n');
+
 function parseItems(xml) {
   const items = block(xml, 'Items');
-  if (!items) return { activeSetId: 0, sets: [], byId: new Map() };
+  if (!items) return { activeSetId: 0, sets: [], byId: new Map(), rawById: new Map() };
   const byId = new Map();
+  const rawById = new Map();
   for (const m of tagsOf(items.body, 'Item')) {
     const id = numberOr(attrsOf(m.attrs).id, 0);
     const item = parseItem(m.body);
-    if (id && item) byId.set(id, item);
+    if (!id || !item) continue;
+    byId.set(id, item);
+    rawById.set(id, itemRaw(m.body));
   }
   const activeSetId = numberOr(items.attrs.activeItemSet, 1);
   const sets = blocks(items.body, 'ItemSet').map((s, i) => {
@@ -301,7 +307,7 @@ function parseItems(xml) {
     }
     return { id, title: s.attrs.title || '', active: id === activeSetId, slots, otherWeapons };
   });
-  return { activeSetId, sets, byId };
+  return { activeSetId, sets, byId, rawById };
 }
 
 // PoB colours note text with ^0-^9 and ^xRRGGBB.

@@ -20,6 +20,9 @@ class FollowService {}
 class I18n {}
 class ObsAppViewService {}
 class PobService {}
+class Router {}
+class CraftDataService {}
+class UpgraderGearService {}
 const overlay = {};
 const bridge = {
   isElectron: true,
@@ -30,7 +33,7 @@ const screen = (name) => ({ [name]: class {} });
 installTsHarness({
   virtual: {
     '@angular/common': screen('NgTemplateOutlet'),
-    '@angular/router': screen('RouterLink'),
+    '@angular/router': { ...screen('RouterLink'), Router },
     '../background/bridge': { bridge },
     '../../background/bridge': { bridge },
     '../background/config.service': { ConfigService },
@@ -46,6 +49,10 @@ installTsHarness({
     '../builds/follow/follow.service': { FollowService },
     '../i18n/i18n': { I18n, TPipe: class {} },
     '../../i18n/i18n': { I18n, TPipe: class {} },
+    '../craft/craft-data.service': { CraftDataService },
+    '../upgrader/upgrader-gear.service': { UpgraderGearService },
+    './item-menu.component': screen('ItemMenuComponent'),
+    './level-box.component': screen('LevelBoxComponent'),
     './character-paste.component': screen('CharacterPasteComponent'),
     './character.service': { CharacterService },
   },
@@ -139,6 +146,7 @@ const web = '../renderer/src/web/';
   provide(CharacterService, { active: () => true, info: () => ({ pastedAt: 1, className: 'Witch', ascendancy: 'Lich' }), pastedDate: () => '' });
   provide(FollowService, { current: () => 0, build: () => ({ source: { kind: 'pob' }, stages: [{ groups: [], tree: { nodes: [10, 11, 12] } }] }) });
   provide(FollowGemData, { load: () => undefined, icon: () => '' });
+  for (const service of [Router, CraftDataService, UpgraderGearService]) provide(service, {});
   const { MyCharacterComponent } = await import(web + 'my-character/my-character.component.ts');
   const missing = async (classId, ascendClassId) => {
     pob.buildData = async () => ({ ok: true, data: { skillSets: [], treeSpecs: [{ active: true, nodes: [1], treeVersion: '9_9', classId, ascendClassId }] } });

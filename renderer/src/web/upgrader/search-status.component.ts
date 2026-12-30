@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { PobService } from '../background/pob.service';
 import { TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
 import { UpgradeSearchService } from './upgrade-search.service';
@@ -21,6 +22,9 @@ import { UpgradeSearchService } from './upgrade-search.service';
       </p>
     } @else if (s.detectedNotice()) {
       <p class="line"><app-icon name="check" [size]="15" /> {{ s.detectedNotice() }}</p>
+    }
+    @if (pob.weaponsUnused()) {
+      <p class="line warn" role="status"><app-icon name="info" [size]="15" /> {{ 'weapons.unused' | t: { n: pob.weaponSetInUse() } }}</p>
     }
     @if (s.loadingMeta()) {
       <p class="wait-line" role="status">{{ 'busy.loading' | t }}</p>
@@ -88,4 +92,5 @@ import { UpgradeSearchService } from './upgrade-search.service';
 })
 export class SearchStatusComponent {
   protected readonly s = inject(UpgradeSearchService);
+  protected readonly pob = inject(PobService);
 }

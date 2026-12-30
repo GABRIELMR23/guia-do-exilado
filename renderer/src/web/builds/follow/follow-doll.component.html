@@ -1,11 +1,14 @@
 <div class="bx-h">
   <h3>{{ 'follow.items.title' | t }}</h3>
-  <span>
-    {{ title() }}
-    @if (newCount()) {
-      · {{ (newCount() === 1 ? 'follow.items.new.one' : 'follow.items.new') | t: { n: newCount() } }}
-    }
-  </span>
+  <ng-content />
+  @if (title() || newCount()) {
+    <span>
+      {{ title() }}
+      @if (newCount()) {
+        · {{ (newCount() === 1 ? 'follow.items.new.one' : 'follow.items.new') | t: { n: newCount() } }}
+      }
+    </span>
+  }
 </div>
 
 <ng-template #slotTpl let-d>
@@ -19,7 +22,7 @@
       [class]="'slot r-' + d.view.rarity"
       [class.charm]="d.view.charm"
       [class.new]="d.view.isNew"
-      [class.on]="tip()?.slot === d.view.slot"
+      [class.on]="tip()?.slot === d.view.slot || opened() === d.view.slot"
       [style.grid-area]="d.view.area || null"
       [attr.aria-label]="(d.view.label | t) + ': ' + d.view.name"
       [attr.aria-describedby]="tip()?.slot === d.view.slot ? 'follow-item-tip' : null"
@@ -28,6 +31,9 @@
       (focus)="showTip(d.view, $event)"
       (blur)="hideTip()"
       (keydown.escape)="hideTip()"
+      (click)="pick(d.view, $event)"
+      [attr.aria-haspopup]="clickable() ? 'menu' : null"
+      [attr.aria-expanded]="clickable() ? opened() === d.view.slot : null"
     >
       @if (d.view.icon) {
         <img [src]="d.view.icon" alt="" loading="lazy" />
@@ -83,7 +89,7 @@
         <ng-container *ngTemplateOutlet="rowTpl; context: { $implicit: r }" />
       }
     </ul>
-    <p class="hint">{{ 'follow.items.hint' | t }}</p>
+    <p class="hint">{{ (clickable() ? 'follow.items.hintMenu' : 'follow.items.hint') | t }}</p>
   </div>
 </div>
 
