@@ -77,7 +77,7 @@
           "label": "Delirium Tablets boas",
           "pattern": "\"(liri)\" \"ndo|eness$|f rare m|rity$|fra|tac|har|nco\"",
           "patternPt": "",
-          "note": "Destaca só Delirium Tablets com os mods acima ou com mods bons de loot."
+          "note": "Destaca só Delirium Tablets com os mods recomendados ou com mods bons de loot."
         },
         {
           "t": "goto",

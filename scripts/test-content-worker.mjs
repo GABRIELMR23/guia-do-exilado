@@ -351,17 +351,21 @@ await test('mudança em guia publicado volta para a fila; a versão no ar e a im
   assert.ok(!github.head.has(`images/${pic.hash}.webp`));
 });
 
+const feedState = async () => (await call('GET', '/v1/content/queue', OWNER)).data.sync;
+
 await test('GitHub fora do ar: fica aprovado e o botão tenta de novo', async () => {
   await send(PARTNER, guide({ title: 'Durante a queda', cover: hidden.hash }), { id: guideId });
   github.down = 401;
   await publish(guideId);
   assert.match(discord.at(-1).body.content, /Tentar de novo/);
   assert.equal(published().guides[0].title, 'Versão nova');
+  assert.equal(await feedState(), 'failed');
   const before = published().seq;
   github.down = 0;
   assert.match((await interact(STAFF, { custom_id: 'pubsync' }, { roles: [STAFF_ROLE] })).data.data.content, /Só o autor/);
   assert.equal((await interact(OWNER, { custom_id: 'pubsync' })).data.type, 6);
   assert.equal(published().guides[0].title, 'Durante a queda');
+  assert.equal(await feedState(), 'done');
   assert.ok(published().seq > before);
 });
 
@@ -585,6 +589,7 @@ await test('publicação mais lenta que a trava não passa por cima da nova', as
   const g = gate(globalThis, 'fetch', (u) => String(u).endsWith('/commits'));
   const slow = interact(OWNER, { custom_id: `pub:${code}` });
   await g.reached;
+  assert.equal(await feedState(), 'busy');
   const old = github.tree;
   clock += 61e3;
   await publish(y);

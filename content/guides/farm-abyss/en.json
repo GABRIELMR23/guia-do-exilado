@@ -139,7 +139,7 @@
           "label": "Good Abyss Tablets",
           "pattern": "\"d effectiveness$|r rarity$|f rare m|f items f|epth|four|wned from ab|sed pit|e abyssal mod\"",
           "patternPt": "",
-          "note": "Highlights Tablets with any of the mods above."
+          "note": "Highlights Tablets with any of the recommended mods."
         },
         {
           "t": "goto",

@@ -142,7 +142,7 @@
           "label": "Abyss Tablets boas",
           "pattern": "\"d effectiveness$|r rarity$|f rare m|f items f|epth|four|wned from ab|sed pit|e abyssal mod\"",
           "patternPt": "",
-          "note": "Destaca as Tablets com qualquer um dos mods acima."
+          "note": "Destaca as Tablets com qualquer um dos mods recomendados."
         },
         {
           "t": "goto",

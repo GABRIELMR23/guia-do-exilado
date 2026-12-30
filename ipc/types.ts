@@ -1718,7 +1718,8 @@ export interface ExiladoContentApi {
   // data URL.
   image(hash: string): Promise<ServicesReply<string | null>>;
   home(): Promise<ServicesReply<SubmissionsHome>>;
-  queue(): Promise<ServicesReply<{ items: QueuedSubmission[]; live: LiveSubmission[] }>>;
+  // sync: if what is live has already reached the public list.
+  queue(): Promise<ServicesReply<{ items: QueuedSubmission[]; live: LiveSubmission[]; sync?: 'done' | 'busy' | 'failed' }>>;
   open(id: number): Promise<ServicesReply<OpenedSubmission>>;
   // '' = ready to send; else the first field to fix ("title", "block:2:5"...).
   check(body: Content): Promise<string>;

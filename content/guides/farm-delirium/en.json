@@ -74,7 +74,7 @@
           "label": "Good Delirium Tablets",
           "pattern": "\"(liri)\" \"ndo|eness$|f rare m|rity$|fra|tac|har|nco\"",
           "patternPt": "",
-          "note": "Highlights only Delirium Tablets with the mods above or with good loot mods."
+          "note": "Highlights only Delirium Tablets with the recommended mods or with good loot mods."
         },
         {
           "t": "goto",

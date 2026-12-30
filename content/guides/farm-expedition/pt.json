@@ -131,7 +131,7 @@
           "label": "Irradiated Tablets boas",
           "pattern": "\"(rra)\" \"ndo|eness$|rity$|f rare m\"",
           "patternPt": "",
-          "note": "Destaca só Irradiated Tablets com um dos mods acima."
+          "note": "Destaca só Irradiated Tablets com um dos mods recomendados."
         },
         {
           "t": "goto",

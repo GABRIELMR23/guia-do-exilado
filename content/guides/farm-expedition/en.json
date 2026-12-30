@@ -128,7 +128,7 @@
           "label": "Good Irradiated Tablets",
           "pattern": "\"(rra)\" \"ndo|eness$|rity$|f rare m\"",
           "patternPt": "",
-          "note": "Highlights only Irradiated Tablets with one of the mods above."
+          "note": "Highlights only Irradiated Tablets with one of the recommended mods."
         },
         {
           "t": "goto",

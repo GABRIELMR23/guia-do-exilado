@@ -4366,6 +4366,8 @@ export const PT_BR: Record<string, string> = {
   'content.approve.how': 'Só publica depois da sua confirmação no Discord.',
   'content.approve.asked': 'Confirme no Discord para publicar.',
   'content.published': 'Publicado. Aparece na lista em até 5 minutos.',
+  'content.publishing': 'Confirmado. Ainda está sendo publicado: atualize em um minuto.',
+  'content.publish.failed': 'Confirmado, mas ainda não publicado: o GitHub não respondeu. Clique em Tentar de novo no Discord.',
   'content.approve.waiting': 'Confirme no Discord',
   'content.back.go': 'Devolver',
   'content.back.what': 'O que precisa mudar?',

@@ -1577,7 +1577,9 @@ async function contentQueue(c, request, user) {
     "SELECT c.id, c.kind, COALESCE(json_extract(c.live_meta, '$.entry.title'), json_extract(c.live_meta, '$.entry.name')) AS title, c.live_at, r.name AS by_name " +
       'FROM content c JOIN creators r ON r.discord_id = c.owner_id WHERE c.live_body IS NOT NULL ORDER BY c.live_at DESC LIMIT 2000',
   ).all();
+  const feed = await DB.prepare('SELECT done_seq >= seq AS done, lock_until > ? AS running FROM content_feed WHERE id = 1').bind(c.now).first();
   return json({
+    sync: !feed || feed.done ? 'done' : feed.running ? 'busy' : 'failed',
     live: live.results.map((r) => ({ id: r.id, kind: r.kind, title: r.title, liveAt: r.live_at, by: r.by_name })),
     items: rows.results.map((r) => ({
       ...contentOut(r),
